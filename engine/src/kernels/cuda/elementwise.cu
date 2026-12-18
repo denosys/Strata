@@ -6,6 +6,7 @@
 #include "strata/kernels/f16_bits.hpp"
 
 #include <cuda_runtime.h>
+#include <strata/platform/cpu_relax.hpp>
 
 #include <chrono>
 #include <cmath>
