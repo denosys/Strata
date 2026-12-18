@@ -4,10 +4,11 @@
 
 #include "strata/kernels/bf16_bits.hpp"
 #include "strata/kernels/f16_bits.hpp"
+#if defined(_WIN32) && defined(STRATA_USE_HIP)
+#include "strata/platform/cpu_relax.hpp"
+#endif
 
 #include <cuda_runtime.h>
-#include <strata/platform/cpu_relax.hpp>
-
 #include <chrono>
 #include <cmath>
 #include <cstdio>
