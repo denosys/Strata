@@ -10,6 +10,12 @@
 #endif
 #endif
 #include <cstdlib>
+#if defined(_WIN32)
+#include <cstdio>
+#include <malloc.h>
+#include <mutex>
+#include <unordered_set>
+#endif
 #include <hip/hip_runtime.h>
 #include <hip/hip_version.h>
 // Do not let HIP's legacy macro corrupt libstdc++ attribute names.
@@ -48,7 +54,9 @@
 #define cudaEventSynchronize hipEventSynchronize
 #define cudaEvent_t hipEvent_t
 #define cudaFree hipFree
-#if HIP_VERSION_MAJOR < 7
+#if defined(_WIN32)
+#define cudaFreeHost ::strata::hip_compat::host_free   // also frees the registered-page fallback below
+#elif HIP_VERSION_MAJOR < 7
 #define cudaFreeHost hipHostFree
 #else
 #define cudaFreeHost hipFreeHost
@@ -142,6 +150,84 @@ inline bool mapped_coherent_enabled() noexcept {
     }();
     return on;
 }
+#if defined(_WIN32)
+// Some Windows guests (Hyper-V GPU-P, #10086) refuse EVERY hipHostMalloc with OOM but can register ordinary pages.
+// STRATA_HIP_HOST_REGISTER: unset = register only if even a 4 KiB pinned allocation is refused (a real out-of-memory
+// keeps failing as before); "0" = never; "1" = always (to test this path on a machine whose driver allocation works).
+struct RegisteredHost {
+    std::mutex mu;
+    std::unordered_set<void*> pages;
+    bool used = false;
+};
+inline RegisteredHost& registered_host() { static RegisteredHost r; return r; }
+inline bool host_register_used() {
+    std::lock_guard<std::mutex> g(registered_host().mu);
+    return registered_host().used;
+}
+inline int host_register_setting() noexcept {
+    static const int s = [] {
+        const char* v = std::getenv("STRATA_HIP_HOST_REGISTER");
+        return v == nullptr ? -1 : (v[0] == '0' ? 0 : 1);
+    }();
+    return s;
+}
+inline bool driver_pinning_absent() {
+    static const bool absent = [] {
+        void* p = nullptr;
+        const hipError_t e = hipHostMalloc(&p, 4096, hipHostMallocMapped | hipHostMallocCoherent);
+        if (e == hipSuccess) { (void) hipHostFree(p); return false; }
+        (void) hipGetLastError();
+        return e == hipErrorOutOfMemory;
+    }();
+    return absent;
+}
+inline hipError_t register_pages(void** out, size_t bytes, unsigned int flags) {
+    const size_t n = (bytes + 4095u) & ~static_cast<size_t>(4095u);
+    void* p = _aligned_malloc(n, 4096);
+    if (p == nullptr) return hipErrorOutOfMemory;
+    unsigned int reg = hipHostRegisterMapped;
+    if ((flags & cudaHostAllocPortable) != 0u) reg |= hipHostRegisterPortable;
+    const hipError_t e = hipHostRegister(p, n, reg);
+    if (e != hipSuccess) { _aligned_free(p); return e; }
+    RegisteredHost& r = registered_host();
+    std::lock_guard<std::mutex> g(r.mu);
+    if (!r.used) std::fprintf(stderr, "strata: hipHostMalloc is unavailable on this system: host buffers use registered pages\n");
+    r.used = true;
+    r.pages.insert(p);
+    *out = p;
+    return hipSuccess;
+}
+inline hipError_t host_alloc_or_register(void** out, size_t bytes, unsigned int flags) {
+    const int setting = host_register_setting();
+    if (setting == 1 && bytes != 0) return register_pages(out, bytes, flags);
+    const hipError_t e = hipHostMalloc(out, bytes, flags);
+    if (e != hipErrorOutOfMemory || setting == 0 || !driver_pinning_absent()) return e;
+    (void) hipGetLastError();
+    return register_pages(out, bytes, flags);
+}
+inline hipError_t host_free(void* p) {
+    bool mine = false;
+    {
+        std::lock_guard<std::mutex> g(registered_host().mu);
+        mine = registered_host().pages.count(p) != 0;
+    }
+    if (!mine) {
+#if HIP_VERSION_MAJOR < 7
+        return hipHostFree(p);
+#else
+        return hipFreeHost(p);
+#endif
+    }
+    const hipError_t e = hipHostUnregister(p);
+    if (e != hipSuccess) return e;   // still pinned: leaking is safer than releasing
+    {
+        std::lock_guard<std::mutex> g(registered_host().mu);
+        registered_host().pages.erase(p);
+    }
+    _aligned_free(p);
+    return hipSuccess;
+}
+#endif
 template <typename T>
 inline hipError_t host_alloc(T** pointer, size_t bytes, unsigned int flags = cudaHostAllocDefault) {
 #if defined(_WIN32)
@@ -152,11 +238,19 @@ inline hipError_t host_alloc(T** pointer, size_t bytes, unsigned int flags = cud
         flags |= hipHostMallocCoherent;
     }
 #endif
+#if defined(_WIN32)
+    return host_alloc_or_register(reinterpret_cast<void**>(pointer), bytes, flags);
+#else
     return hipHostMalloc(reinterpret_cast<void**>(pointer), bytes, flags);
+#endif
 }
 template <typename T>
 inline hipError_t malloc_host(T** pointer, size_t bytes) {
+#if defined(_WIN32)
+    return host_alloc_or_register(reinterpret_cast<void**>(pointer), bytes, hipHostMallocDefault);
+#else
     return hipHostMalloc(reinterpret_cast<void**>(pointer), bytes, hipHostMallocDefault);
+#endif
 }
 }  // namespace strata::hip_compat
 

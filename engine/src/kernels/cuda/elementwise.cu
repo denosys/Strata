@@ -7,6 +7,7 @@
 
 #include <cuda_runtime.h>
 
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -220,11 +221,57 @@ __global__ void doorbell_wait_kernel(const volatile uint32_t* flag, const volati
     __threadfence_system();
 }
 
+#if defined(_WIN32) && defined(STRATA_USE_HIP)
+__global__ void doorbell_probe_kernel(uint32_t* seq, const volatile uint32_t* flag, long long ticks);
+bool doorbell_probe(uint32_t* h_seq, uint32_t* h_flag, uint32_t* d_seq, const uint32_t* d_flag) {
+    int device = 0, khz = 0;
+    if (cudaGetDevice(&device) != cudaSuccess ||
+        hipDeviceGetAttribute(&khz, hipDeviceAttributeWallClockRate, device) != hipSuccess || khz <= 0) return false;
+    volatile uint32_t* const seq = h_seq;
+    volatile uint32_t* const flag = h_flag;
+    *seq = 0u;
+    *flag = 0u;
+    strata_store_fence();
+    cudaStream_t s = nullptr;
+    if (cudaStreamCreate(&s) != cudaSuccess) return false;
+    doorbell_probe_kernel<<<1, 1, 0, s>>>(d_seq, d_flag, 500ll * khz);
+    bool ok = cudaGetLastError() == cudaSuccess;
+    if (ok) {
+        (void) cudaStreamQuery(s);   // WDDM: submit now, or the kernel does not start until a later sync
+        const auto t0 = std::chrono::steady_clock::now();
+        while (*seq == 0u && std::chrono::steady_clock::now() - t0 < std::chrono::seconds(2)) {}
+        strata_load_fence();
+        if (*seq != 0u) *flag = 1u;
+        strata_store_fence();
+        ok = cudaStreamSynchronize(s) == cudaSuccess && *seq == 2u;
+    }
+    (void) cudaStreamDestroy(s);
+    *seq = 0u;
+    *flag = 0u;
+    return ok;
+}
+#endif
+
 void doorbell_wait(const uint32_t* d_flag, const uint32_t* d_seq, void* stream) {
     if (d_flag == nullptr || d_seq == nullptr) return;
     doorbell_wait_kernel<<<1, 1, 0, (cudaStream_t) stream>>>(d_flag, d_seq);
     check_launch("doorbell_wait");
 }
+
+#if defined(_WIN32) && defined(STRATA_USE_HIP)
+// The only wait here is bounded (500 ms, under Windows' 2 s TDR), unlike doorbell_wait_kernel.
+__global__ void doorbell_probe_kernel(uint32_t* seq, const volatile uint32_t* flag, long long ticks) {
+    __threadfence_system();
+    *(volatile uint32_t*) seq = 1u;
+    __threadfence_system();
+    const long long t0 = (long long) wall_clock64();
+    while (*flag != 1u)
+        if ((long long) wall_clock64() - t0 >= ticks) return;
+    __threadfence_system();
+    *(volatile uint32_t*) seq = 2u;
+    __threadfence_system();
+}
+#endif
 
 __global__ void copy_from_mapped_kernel(float4* __restrict__ dst, const volatile float4* src, int64_t n4) {
     for (int64_t i = (int64_t) blockIdx.x * blockDim.x + threadIdx.x; i < n4; i += (int64_t) gridDim.x * blockDim.x) {
