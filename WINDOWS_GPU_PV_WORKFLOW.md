@@ -94,6 +94,28 @@ Status: **VM RUNTIME PASS — Windows HIP / Hyper-V GPU-PV**
 
 - Artifact note: this v2 run was built and tested as a standalone extracted package; it was not installed as a Strata engine component. No component ID exists for this test artifact. The frozen reference branch preserves its source; the SHA-256 values identify the exact tested binaries.
 
+### Reference D — Strata 0.1.84, centralized guarded host staging (d507afc)
+
+Status: **VM RUNTIME PASS — automatic path; switch-off negative test verified**
+
+- Source commit from Marras: [`d507afcd41a4b3297f75daf48be0562f57e599c1`](https://github.com/MarrasFederico/Strata/commit/d507afcd41a4b3297f75daf48be0562f57e599c1), based on `fe9cd6b060cdf93cca76946c137eecf20f337a7f`.
+- Marras branch: [`test/windows-hip-host-staging-10086`](https://github.com/MarrasFederico/Strata/tree/test/windows-hip-host-staging-10086).
+- User-fork test branch: [`test/windows-hip-host-staging-d507afc`](https://github.com/denosys/Strata/tree/test/windows-hip-host-staging-d507afc).
+- Frozen reference branch: [`reference/0.1.84-windows-x64-hip-host-staging-d507afc`](https://github.com/denosys/Strata/tree/reference/0.1.84-windows-x64-hip-host-staging-d507afc). Both user-fork branches point to the exact source commit above. Earlier 0.1.83, v1 and v2 references remain unchanged.
+- Full A/B report, build manifest, test settings, findings, and SHA-256 inventory: [d507afc Windows GPU-PV A/B test record](docs/bench-results/2026-12-20-windows-gpu-pv-d507afc/README.md).
+- Build: engine `0.1.84`; Windows x64 HIP; `gfx1030`; geometry `q4_lite`; TheRock `10.2.0a20260930 libraries,devel,device-gfx1030`; existing TheRock environment reused, no reinstall. The first attempted package defaulted to `flash_next`, was rejected, and was not used for testing. The tested package was rebuilt with `STRATA_CMAKE_EXTRA=-DSTRATA_GEOMETRY=q4_lite`.
+- Corrected package ZIP passed integrity check (`CRC: None)); `BUILD.json` matched Windows x64 / HIP / gfx1030 / ROCm 10.2.0a20260930; executable reported version `0.1.84` and geometry `q4_lite`.
+- Two RX 6900 XT GPU-PV devices enumerated as gfx1030, 16.0 GiB, wave32. Extracted-package `strata-device --selftest` passed. The package was tested standalone and was **not installed as an engine component**; no component ID exists. Production config and component pin were not changed.
+
+**Test A — switch unset: VM RUNTIME PASS.** Process, User and Machine scopes were checked unset. The engine reached `READY`; dense staging used registered Windows pages after `hipHostMalloc` OOM for 8 MiB and 16 MiB; the shared allocator reported `required host buffers use registered pages`; the doorbell's registered-page path passed the running-kernel handshake; pinned-memory headroom was acquired; and all four verify captures completed with `upload no error, sync no error`. A chat generated 8,403 tokens at 30.4 tok/s. The four capture times and full startup/runtime observations are in the linked report.
+
+**Test B — `STRATA_HIP_STAGING_HOST_REGISTER=0`: expected switch-off negative test.** The variable was set only in the launching PowerShell process. Startup stopped at QSA `host_step` (20 bytes): `pinned allocation ... failed: out of memory`, followed by `session_init failed`; no READY or chat was expected or attempted. The process-scoped variable was removed after the test.
+
+**Important scope finding:** B still logged two dense-staging registered-page allocations and a successful doorbell handshake. These are independent paths, not evidence that the shared switch was ignored. `engine/src/core/dense_staging.hpp` has its own `VirtualAlloc` + `cudaHostRegister` fallback and does not consult `STRATA_HIP_STAGING_HOST_REGISTER`; the doorbell has the separate `STRATA_HIP_DOORBELL_HOST_REGISTER` setting. The QSA `host_step` failure is the first required-buffer failure through the guarded allocator when its shared fallback is disabled. Thus the test verifies the shared allocator's switch, not a global switch for every Windows page-registration path.
+
+- The four raw A/B logs were copied to the VM's `evidence-d507afc-A-B` directory. Their SHA-256 values, plus hashes for the source ZIP, corrected package, manifest, four executables and A/B diagnostic JSON files, are in the linked report. Raw logs remain in the VM and were not uploaded in these commits.
+- Other paths identified earlier but not reached by this test (including expert-source/native-head hard OOM paths, pinned_ring, dflash2, shared_kv_pool and conversation_state) remain unverified.
+
 ## Other retained branches
 
 These branches were present during the reconciliation and were deliberately left untouched:
