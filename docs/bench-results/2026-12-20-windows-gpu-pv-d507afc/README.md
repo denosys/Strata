@@ -3,7 +3,7 @@
 Test date: 2026-12-20  
 Repository under test: [MarrasFederico/Strata](https://github.com/MarrasFederico/Strata)  
 Tested source commit: [d507afcd41a4b3297f75daf48be0562f57e599c1](https://github.com/MarrasFederico/Strata/commit/d507afcd41a4b3297f75daf48be0562f57e599c1)  
-Base: [fe9cd6b060cdf93cca76946c137eecf20f337a7f](https://github.com/Niko1221/Strata/commit/fe9cd6b060cdf93cca76946c137e4f20f337a7f)  
+Base: [fe9cd6b060cdf93cca76946c137eecf20f337a7f](https://github.com/Niko1221/Strata/commit/fe9cd6b060cdf93cca76946c137eecf20f337a7f)  
 Marras test branch: [test/windows-hip-host-staging-10086](https://github.com/MarrasFederico/Strata/tree/test/windows-hip-host-staging-10086)
 
 The tested source is preserved in the user fork at the exact same commit:
