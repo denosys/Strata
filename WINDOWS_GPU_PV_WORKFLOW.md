@@ -15,6 +15,7 @@ On 2026-12-20, fork branch `main` was fast-forwarded to upstream `main` at:
 - The upstream branch was verified identical to that commit before the update.
 - The previous fork `main` head was `eb6613fa60b2cf8ce565bd240950988ff67baf22`.
 - The update used a normal fast-forward; no force push, rebase, or history rewrite was used.
+- This register was then added in commit [`d1f021e827be6176444d05ad08843eddf4903aaf`](https://github.com/denosys/Strata/commit/d1f021e827be6176444d05ad08843eddf4903aaf). The v2 test record below was added separately.
 
 The fork's `main` is the current upstream-derived baseline plus this repository's own documentation commits. Do not use `main` as a scratch branch.
 
@@ -56,17 +57,42 @@ Status: **VERIFIED — Windows HIP / Hyper-V GPU-PV runtime**
 | `strata-vision.exe` | `8E419E15C289381A88C206F57D53C0AA1270810DB8FFDFC27A7FD06A657422EB` |
 | `strata-vision-hip.exe` | `B6E876170968C4F6D31986B11588F4F348901AA2EEC41D9C8663C20341FC3DF6` |
 
-## Current experimental work
+### Reference C — Strata 0.1.84, registered-pages fallback v2
 
-### Registered-pages fallback v2
+Status: **VM RUNTIME PASS — Windows HIP / Hyper-V GPU-PV**
 
-Status: **SOURCE PRESERVED — NOT YET BUILT/TESTED IN THE VM**
-
-- Branch: [`test/marras-fe9cd6b06-registered-pages`](https://github.com/denosys/Strata/tree/test/marras-fe9cd6b06-registered-pages)
-- Commit: [`615a9dfac9d97a66a3816a95b1462698a9c9c6a9`](https://github.com/denosys/Strata/commit/615a9dfac9d97a66a3816a95b1462698a9c9c6a9)
+- Base source commit: [`fe9cd6b060cdf93cca76946c137eecf20f337a7f`](https://github.com/Niko1221/Strata/commit/fe9cd6b060cdf93cca76946c137eecf20f337a7f)
+- Exact tested source commit: [`615a9dfac9d97a66a3816a95b1462698a9c9c6a9`](https://github.com/denosys/Strata/commit/615a9dfac9d97a66a3816a95b1462698a9c9c6a9)
+- Working/test branch retained: [`test/marras-fe9cd6b06-registered-pages`](https://github.com/denosys/Strata/tree/test/marras-fe9cd6b06-registered-pages)
+- Frozen tested reference branch: [`reference/0.1.84-windows-x64-hip-registered-pages-v2`](https://github.com/denosys/Strata/tree/reference/0.1.84-windows-x64-hip-registered-pages-v2). It points to the exact tested source commit above; the v1 reference was not moved or changed.
 - Parent/base: `fe9cd6b060cdf93cca76946c137eecf20f337a7f`.
-- This is a separate revision from the verified v1 reference. It includes the later `RegisteredHost::any` atomic optimization and associated changes.
-- Do not label v2 as working until it has been built and run in the actual Windows GPU-PV VM. Do not move either reference branch to this commit.
+- This is a separate revision from v1. It includes the later `RegisteredHost::any` atomic optimization and associated changes. V1 and v2 are distinct source commits and distinct tested binary artifacts.
+- Build result: Windows build script `terminal/tools/hip/build_windows.bat`; exit code `0`; TheRock environment reused without reinstalling: `10.2.0a20260930 libraries,devel,device-gfx1030`; HIP architecture `gfx1030`; geometry `q4_lite`; `STRATA_ROCM_KEEP=1`; `CMAKE_BUILD_PARALLEL_LEVEL=4`.
+- Package: `dist-v2/strata-windows-x64-hip.zip`; ZIP integrity check returned `CRC: None`; extracted and tested from `verify-package-v2`.
+- Build manifest (`BUILD.json`): version `0.1.84`; backend `hip`; platform `windows-x64`; architecture `gfx1030`; ROCm `10.2.0a20260930`; HIPBLASLt version `100500`; GPU Vision; `kqp_fix: 1`.
+- Device enumeration: two AMD Radeon RX 6900 XT GPU-PV devices, both `gfx1030`, 16.0 GiB, wave32.
+- HIP self-test: **PASS**. The runtime loaded from the extracted v2 package; arena allocations succeeded and over-allocation was refused as required.
+- Runtime configuration: Qwen4 35B-A3B UD-Q4_K_XL; context `131072`; `--kv-resident 32768`; separate diagnostic JSON and log under `%TEMP%`. The production JSON, component pin, `.updates/state.json`, and installed reference components were not changed.
+- Model startup: **READY** at `http://127.0.0.1:8080/v1`. Experts loaded: `19.92 GiB` (reported `0.11 GiB/s`, 339 seconds); GPU expert cache: 5,072 experts, `9.87 GiB` VRAM. Conversation cache: `18,432 MiB` of the VM's 80 GiB RAM.
+- Registered-pages / doorbell evidence from the runtime log:
+  - Dense staging fell back to registered Windows pages after `hipHostMalloc` OOM for 8 MiB and 16 MiB requests.
+  - The mapped host allocation for `x_f` failed with OOM; the registered Windows pages fallback then **passed the running-kernel handshake**.
+  - ExpertCache HIP blocking staging also logged the registered-Windows-pages fallback after `hipHostMalloc` OOM.
+  - Pinned-memory headroom: 800 MiB held; 640 MiB returned after the expert arena, 160 MiB retained until needed.
+  - Expert arena: 80 ranges registered, `20,400 MiB`; Windows refused large pages with error 1314 and the engine used 4 KiB pages. The log separately reports 2 MiB locked in one region via working-set minimum plus `VirtualLock`; do not interpret this as the entire arena being locked by `VirtualLock`.
+  - All four verify captures completed: 1-token upload/sync 288.3 ms; 2-token 22.9 ms; 3-token 22.4 ms; 4-token 23.0 ms; no upload or sync errors.
+- Inference: a real chat request completed with 1,316 generated tokens at `32.0 tok/s`. This confirms token generation on the v2 build; it was not a semantic-quality benchmark.
+- Non-blocking observations/limits: the PCIe probe failed and `pcie_frac` used its default `0.55`; Windows large pages were unavailable (error 1314), so 4 KiB pages were used. Neither prevented model startup, verify captures, or token generation in this run.
+- SHA-256 of the four tested v2 executables:
+
+| File | SHA-256 |
+|---|---|
+| `strata.exe` | `2B701746AE8491413DFE7FFF5A7B0DFA826BBFB8CCD35F3D988D90E5894E5EB8` |
+| `strata-device.exe` | `42D261EA9EBA4BD5C43E05E281580514EA7B76D3554C8B1EF0D3234A65CF07CE` |
+| `strata-vision.exe` | `1A2AB82F67724CA21DFC25B2619890B9F78C35CFBE3F6B0FFADB32632B828240` |
+| `strata-vision-hip.exe` | `07376FBDE2EB97057E9D8C77A4B993D4B09D77DB528B9A68ED5B9AA24C4E43FE` |
+
+- Artifact note: this v2 run was built and tested as a standalone extracted package; it was not installed as a Strata engine component. No component ID exists for this test artifact. The frozen reference branch preserves its source; the SHA-256 values identify the exact tested binaries.
 
 ## Other retained branches
 
@@ -95,7 +121,7 @@ They are retained historical/work branches, not part of the Windows GPU-PV refer
 
 - `main` tracks upstream development plus this repository's documentation; do not use it as an experimental workspace.
 - `reference/*` branches are immutable records of tested source revisions.
-- Keep the 0.1.83 stable component and the standalone 0.1.84 v1 test package as distinct artifacts.
+- Keep the 0.1.83 stable component and the standalone 0.1.84 v1/v2 test packages as distinct artifacts.
 - Never infer a component ID from a package folder name. A component ID exists only after the actual packaging step creates and verifies `engine-component.json`.
 - Never claim a test passed without evidence from the Windows GPU-PV VM.
 - Never delete or rewrite historical branches as part of routine synchronization.
