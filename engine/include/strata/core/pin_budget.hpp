@@ -47,6 +47,9 @@ struct State {
     uint64_t hard_bytes = 0;
     bool taken = false;
     uint64_t arena_pinned = 0;    // what the arena registered (for the hint)
+    uint64_t last_refused_bytes = 0;   // the last guarded allocation that failed, and why (for the hint)
+    int last_refused_err = 0;
+    bool registered_fallback = false;  // Windows HIP: the driver cannot pin, guarded buffers are registered pages
     int hard_retries = 0;
     State() {
         if (const char* e = std::getenv("STRATA_TEST_PIN_BUDGET_MIB"); e != nullptr && *e != '\0')
@@ -76,7 +79,21 @@ inline void sim_uncharge(State& s, const void* p) {
 
 inline cudaError_t alloc_locked(State& s, void** p, size_t bytes, unsigned flags) {
     if (s.sim_budget != 0 && s.sim_used + bytes > s.sim_budget) return cudaErrorMemoryAllocation;
-    const cudaError_t e = cudaHostAlloc(p, bytes, flags);
+#if defined(_WIN32) && defined(STRATA_USE_HIP)
+    cudaError_t e = ::strata::hip_compat::host_register_setting() == 1 ? cudaErrorMemoryAllocation   // forced: skip the driver
+                                                                         : cudaHostAlloc(p, bytes, flags);
+#else
+    cudaError_t e = cudaHostAlloc(p, bytes, flags);
+#endif
+#if defined(_WIN32) && defined(STRATA_USE_HIP)
+    // The reserves and the guarded buffers are the ones the engine cannot run without: where the driver cannot pin at
+    // all (Hyper-V GPU-P) they are registered pages, charged and released like any other (free_locked -> cudaFreeHost).
+    if (e == cudaErrorMemoryAllocation && ::strata::hip_compat::host_pinning_unavailable()) {
+        (void) cudaGetLastError();
+        e = ::strata::hip_compat::host_alloc_registered(p, bytes, flags);
+        if (e == cudaSuccess) s.registered_fallback = true;
+    }
+#endif
     if (e == cudaSuccess) sim_charge(s, *p, bytes);
     return e;
 }
@@ -122,6 +139,9 @@ inline void pin_reserve_take() {
     std::lock_guard<std::mutex> g(s.mu);
     if (s.taken) return;
     s.taken = true;
+#if defined(_WIN32) && defined(STRATA_USE_HIP)
+    (void) ::strata::hip_compat::host_pinning_unavailable();   // decide before the arena can spend the budget
+#endif
     const uint64_t soft_mib = pin_detail::soft_reserve_default_mib();
     if (soft_mib == 0) return;
     const uint64_t hard_mib = soft_mib / 4 > 64 ? soft_mib / 4 : 64;
@@ -197,14 +217,14 @@ inline cudaError_t host_alloc_guarded(void** p, size_t bytes, unsigned flags) {
         const cudaError_t e = pin_detail::alloc_locked(s, p, bytes, flags);
         if (e == cudaSuccess) return e;
         (void) cudaGetLastError();
-        if (s.hard == nullptr && s.soft == nullptr) return e;
+        if (s.hard == nullptr && s.soft == nullptr) { s.last_refused_bytes = bytes; s.last_refused_err = (int) e; return e; }
         if (s.soft != nullptr) { pin_detail::free_locked(s, s.soft); s.soft = nullptr; s.soft_bytes = 0; }
         if (s.hard != nullptr) { pin_detail::free_locked(s, s.hard); s.hard = nullptr; s.hard_bytes = 0; }
         ++s.hard_retries;
         std::fprintf(stderr, "strata: pinned-memory headroom: a %llu KiB pinned buffer was refused; the held headroom is handed back "
                              "and the allocation retried\n", (unsigned long long) (bytes >> 10));
         const cudaError_t e2 = pin_detail::alloc_locked(s, p, bytes, flags);
-        if (e2 != cudaSuccess) (void) cudaGetLastError();
+        if (e2 != cudaSuccess) { (void) cudaGetLastError(); s.last_refused_bytes = bytes; s.last_refused_err = (int) e2; }
         return e2;
     }
 }
@@ -214,8 +234,12 @@ inline std::string pin_exhausted_hint() {
     auto& s = pin_detail::st();
     const uint64_t gib = s.arena_pinned >> 30;
     std::string t = "[pinned-memory-exhausted] the OS gave no more page-locked memory";
+    if (s.last_refused_bytes != 0)
+        t += " (last refused: " + std::to_string(s.last_refused_bytes) + " bytes, " + cudaGetErrorString((cudaError_t) s.last_refused_err) +
+             (s.registered_fallback ? ", registered pages in use" : "") + ")";
     if (gib > 2) t += "; start again with STRATA_ARENA_PIN_GIB=" + std::to_string(gib - 2) + " (pin less of the expert arena) or with the low-RAM option";
     return t;
 }
 
 }  // namespace strata::core
+
