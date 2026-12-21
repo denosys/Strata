@@ -142,3 +142,28 @@ Every next step must be recorded here on the fork:
 - next step.
 
 Do not ask the user to repeat a previously completed test. Do not overwrite or repurpose the known-good DFlash2 profile, package, logs, or earlier reference builds. Keep each diagnostic run isolated.
+
+
+## 6. Source-level trace details (2026-12-21)
+
+The following line references were read from the current branch source after opening this journal:
+
+### Q4sExpertSource
+
+- `engine/src/core/expert_source.cpp:7910`: definition of `Q4sExpertSource::pin_tier(...)`.
+- `engine/src/core/expert_source.cpp:7938`: direct `cudaHostAlloc(&host, total, cudaHostAllocMapped | cudaHostAllocPortable)`.
+- `engine/include/strata/core/expert_source.hpp:1543`: declaration of `pin_tier(...)`.
+- The failure branch returns zero with a `cudaHostAlloc of ... MiB failed` message.
+- The current caller / run-profile activation point has **not yet been located**. The previously passing 80-range `ArenaExpertSource` pin-by-need result must not be used as evidence that this Q4S tier was activated.
+- Next action: locate the caller and its policy/config input before making a runtime profile.
+
+### NativeHead
+
+- `engine/src/core/native_head.cpp:330`: definition of `NativeHead::to_host(std::string& err)`.
+- `engine/src/core/native_head.cpp:336`: the exact direct mapped/portable `cudaHostAlloc` named by the prior open-path checklist. Its failure returns `native head: no pinned host memory for the head`.
+- `engine/src/core/native_head.cpp:158`: `NativeHead::load` sets `ask_host` whenever `STRATA_HEAD_HOST` is present.
+- `engine/src/core/native_head.cpp:257`: `NativeHead::load` has a separate mapped/portable host allocation when `STRATA_HEAD_HOST` forces host placement. This is a distinct load-time path and must not be reported as a test of the exact `to_host()` call at line 336 unless the call chain is shown to reach it.
+- `engine/src/core/native_head.cpp:603`: NativeEmbed has a separate mapped allocation; the previous runtime log already recorded `native embedding: cannot pin 272 MiB, kept in VRAM instead`, i.e. its VRAM fallback worked. This does not close the NativeHead `to_host()` item.
+- The current call site(s) for `NativeHead::to_host()` still need to be identified before choosing the exact runtime trigger.
+
+No new runtime test was launched for either source path during this source-inspection step. Both remain **NOT YET EXERCISED**.
