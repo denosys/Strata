@@ -35,7 +35,7 @@ The following list was explicitly recorded on 2026-12-20 in upstream issue #1008
 
 | Path | Current status | Important distinction |
 |---|---|---|
-| `Q4sExpertSource::pin_tier()` (`expert_source.cpp:7938`; caller `program/generate.cpp:12073`) | NOT VERIFIED — NO_MATCH in all 3 searched prior logs | Caller and predicates are located, but the retrospective search found neither the Q4S mapping nor page-locked-tier messages. This does not prove non-selection or allocation failure; no PASS/FAIL can be assigned. Keep open for a separate, controlled test. |
+| `Q4sExpertSource::pin_tier()` (`expert_source.cpp:7938`; caller `program/generate.cpp:12073`) | NOT VERIFIED — applicability/runtime selection unconfirmed | This is an internal Strata expert-source code path, **not a model name**. The tested configuration remains Qwen4-35B-A3B Q4_K_XL with a separate DFlash2 draft pack. The three-log NO_MATCH does not prove whether this path applies to that model/configuration, whether it was selected, or whether allocation failed. Do not substitute a model or launch a test until applicability is established from the exact model metadata/layout. |
 | `NativeHead::to_host()` (`native_head.cpp:336`; callers `program/generate.cpp:11331`, `:12189`) | NOT VERIFIED — NO_MATCH in all 3 searched prior logs | No matching placement/spill evidence was found. The manifest still gives PASS only for the separate VRAM-resident output-head path; it does not prove `to_host()` ran. |
 | `pinned_ring` | NOT YET EXERCISED | No GPU-PV runtime test recorded. |
 | `shared_kv_pool` | NOT YET EXERCISED | No GPU-PV runtime test recorded. |
@@ -72,3 +72,8 @@ This is a test-coverage plan, not a claim that every item is required for basic 
 ## Retrospective log check (2026-12-21)
 
 The three existing runtime logs were searched read-only for Q4S mapping/tier and NativeHead placement/spill evidence. All returned `NO_MATCH`. Therefore Q4S `pin_tier()` and NativeHead `to_host()` remain **NOT VERIFIED**; absence of matching log messages is not proof that either call failed or was definitely not selected. Exact filenames and interpretation are recorded in the follow-up journal, section 9.
+
+
+## Terminology clarification (2026-12-21)
+
+`Q4sExpertSource` names an internal Strata expert-source implementation; it is **not** the model name. The recorded test model is Qwen4-35B-A3B Q4_K_XL, with DFlash2 as a separate draft pack. The source path remains an unresolved coverage item, but its applicability to this exact model/configuration must be established before treating it as a relevant next test. No model substitution is intended.
