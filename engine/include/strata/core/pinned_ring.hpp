@@ -58,7 +58,11 @@ public:
         next_ = (next_ + 1) % kSlots;
         if (sl.pending) {                  // the copy that last read this slot is done before it is refilled
             sl.pending = false;
-            if (cudaEventSynchronize(sl.ev) != cudaSuccess) { cudaGetLastError(); return nullptr; }
+            if (cudaEventSynchronize(sl.ev) != cudaSuccess) {
+                if (trace_enabled()) ++event_fail_;
+                cudaGetLastError();
+                return nullptr;
+            }
         }
         if (sl.cap < bytes) {
             if (sl.p) { cudaFreeHost(sl.p); sl.p = nullptr; sl.cap = 0; }   // idle: its last copy was waited for above
@@ -149,7 +153,11 @@ public:
             if (sl.cap >= bytes && sl.ev != nullptr) continue;
             if (sl.pending) {
                 sl.pending = false;
-                if (cudaEventSynchronize(sl.ev) != cudaSuccess) { cudaGetLastError(); return false; }
+                if (cudaEventSynchronize(sl.ev) != cudaSuccess) {
+                    if (trace_enabled()) ++event_fail_;
+                    cudaGetLastError();
+                    return false;
+                }
             }
             if (sl.cap < bytes) {
                 if (sl.p) { cudaFreeHost(sl.p); sl.p = nullptr; sl.cap = 0; }
