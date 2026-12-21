@@ -507,3 +507,16 @@ git status --short --branch && git rev-parse HEAD
 - No source edits, branch switch, archive creation, transfer, build, package, profile modification, or inference has been performed as part of this preflight.
 - **Disposition:** do not prepare/transfer source from the current branch. First fetch origin and switch the Codespace checkout to the required branch, then verify its HEAD and clean status before creating the source archive.
 - This preflight does not change any GPU-PV test result; PinnedRing remains **PLAN DOCUMENTED; NOT BUILT / NOT RUNTIME-TESTED**.
+
+
+### 15.1 Codespaces fetch completed (2026-12-21)
+
+**Environment:** Linux VM → GitHub Codespaces.
+
+The user executed `git fetch origin`; it completed successfully and fetched the required remote work branch:
+
+```text
+* [new branch]          test/dflash2-guarded-host-buffers-0.2.36.1 -> origin/test/dflash2-guarded-host-buffers-0.2.36.1
+```
+
+The fetch also updated the currently checked-out branch's remote-tracking ref and `origin/main`, and discovered the listed reference/test branches. No local branch switch or source transfer has yet been performed. Next, inspect whether a local branch named `test/dflash2-guarded-host-buffers-0.2.36.1` already exists; then switch/create the tracking branch without overwriting local work.
