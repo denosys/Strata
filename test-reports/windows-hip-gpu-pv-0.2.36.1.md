@@ -99,7 +99,7 @@ An attempt was made to inspect Windows `GPU Engine` performance counters in the 
 
 ### 5. GPU-path residency and registered expert-arena validation — PASS
 
-A further diagnostic run used the same Windows HIP 0.1.88 engine package and the corrected Vision HIP profile, with `STRATA_MANIFEST` enabled. The server reached `ready`; its engine log was `C:\\S2361\\strata-0.1.88-164320279.log`. The manifest was written to `C:\\S2361\\strata-native-head-manifest-164320279.json`.
+A further diagnostic run used the same Windows HIP 0.1.88 engine package and the corrected Vision HIP profile, with `STRATA_MANIFEST` enabled. The server reached `ready`; its engine log was `C:\S2361\strata-0.1.88-164320279.log`. The manifest was written to `C:\S2361\strata-native-head-manifest-164320279.json`.
 
 The run provides direct evidence for several important runtime paths:
 
