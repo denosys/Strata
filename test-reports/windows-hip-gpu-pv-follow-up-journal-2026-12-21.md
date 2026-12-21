@@ -667,3 +667,36 @@ Any later v0.2.37 diagnostic run must be a separate source/build/package/profile
 - PinnedRing runtime trace remains **NOT YET EXERCISED**.
 - Next: create a separate diagnostic profile by copying the known-good DFlash2 profile and changing only the engine executable path, engine log path, and isolated runtime/draft-cost directories as specified in section 14. Preserve the same Qwen4-35B-A3B Q4_K_XL model, separate DFlash2 pack, CPU Vision selection, context and DFlash2 settings. Start the engine with `STRATA_PINNED_RING_TRACE=1`, do not set `STRATA_TEST_PAGEABLE`, send one short ordinary text request, then stop cleanly with Ctrl+C to emit the PinnedRing summary.
 - No known-good DFlash2 build, ZIP, profile, logs, model or draft pack was modified.
+
+
+## 19. Corrected PinnedRing isolation: plain Qwen4 run, no DFlash2 (2026-12-21)
+
+### Correction to the initial runtime profile plan
+
+The first diagnostic profile `C:\S2361\strata-qwen4-dflash2-pinned-ring-trace-20261221.json` was created as a copy of the validated DFlash2 profile. The user inspected it and correctly pointed out that this combined the PinnedRing diagnostic with an active DFlash2 drafter. **That profile has not been started and must not be used.** The original known-good DFlash2 profile remains untouched.
+
+The original §14 plan's instruction to reuse DFlash2 for the PinnedRing runtime check is superseded by this section. The pinned-ring diagnostic does not need to exercise DFlash2 at the same time.
+
+### Source-level reason the test can be separated
+
+- The main QLite `Prefill::Impl` owns its own `core::PinnedRing up_ring` in `engine/src/prefill/prefill.cpp:1926` (instrumented branch blob `066180f05d9a2caea5cb56d52e6acef9b11e964e`).
+- Normal QLite prompt-prefill call sites use that ring for pageable routing-table uploads, group bounds, weight-stationary tables, PLE rows and other prompt data (see §11A).
+- In `engine/src/program/generate.cpp`, the main prefill is initialized and `prefill.run(...)` executes in the prompt-processing path; optional DFlash2 tap setup is a separate conditional guarded by `use_df2`. PinnedRing is therefore exercised by the ordinary Qwen4 Q4-Lite prompt prefill without loading a DFlash2 drafter.
+- `terminal/strata_control/drafting.py` explicitly defines `drafting: "off"` as no MTP and no DFlash2. For Q4-Lite it strips DFlash2 and MTP drafter flags.
+- On non-Metal HIP, the engine's `--spec` default is `0` (plain decode). The existing DFlash2 profile had `--spec 2` in `args` and `--spec 6` in `user_args`; retaining those values would leave speculative-window behavior in the diagnostic even if the DFlash2 pack were detached. Therefore the clean PinnedRing profile must remove `--spec` from both arrays and remove the DFlash2-specific `--draft-conf` from `user_args`.
+
+### Corrected profile to use
+
+Create a new profile from the untouched reference profile, with these exact differences only:
+- `exe`, `cwd`, CPU Vision executable, log and manifest paths point to the isolated PinnedRing package/run.
+- `drafting = "off"`; remove the `dflash2` property.
+- Remove `--spec` and its value from `args`, `args_written`, and `user_args`; remove `--draft-conf` and its value from `user_args`. Keep the user's `--vram-reserve-mib 512`.
+- Retain the same Qwen4-35B-A3B Q4_K_XL model files, native GGUF, expert profile, KV settings, context, CPU Vision (`gpu=false`), GPU selection and other non-drafter configuration.
+- Use isolated runtime and draft-cost directories and port 18094 as in §14.
+- Start the engine with `STRATA_PINNED_RING_TRACE=1`; do not set `STRATA_TEST_PAGEABLE`.
+- Send one short ordinary text request. This is solely a prefill/PinnedRing diagnostic; it is not a DFlash2 test or performance benchmark.
+- Stop with Ctrl+C to emit the final PinnedRing summary.
+
+**Evidence criterion unchanged:** `h2d_pinned > 0` proves at least one successful pinned asynchronous H2D submission. Record fallback and error counters separately. The DFlash2 feature remains independently **PASS** from the earlier test; it is neither repeated nor part of this PinnedRing diagnostic.
+
+**Current state:** the DFlash2-based diagnostic copy was created but never started; it is superseded. The corrected plain-Qwen4 PinnedRing profile is not yet created and runtime remains **NOT YET EXERCISED**.
