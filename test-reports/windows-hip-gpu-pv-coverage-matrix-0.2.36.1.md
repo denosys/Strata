@@ -37,9 +37,9 @@ The following list was explicitly recorded on 2026-12-20 in upstream issue #1008
 |---|---|---|
 | `Q4sExpertSource::pin_tier()` (`expert_source.cpp:7938`; caller `program/generate.cpp:12073`) | NOT VERIFIED — applicability/runtime selection unconfirmed | This is an internal Strata expert-source code path, **not a model name**. The tested configuration remains Qwen4-35B-A3B Q4_K_XL with a separate DFlash2 draft pack. The three-log NO_MATCH does not prove whether this path applies to that model/configuration, whether it was selected, or whether allocation failed. Do not substitute a model or launch a test until applicability is established from the exact model metadata/layout. |
 | `NativeHead::to_host()` (`native_head.cpp:336`; callers `program/generate.cpp:11331`, `:12189`) | NOT VERIFIED — NO_MATCH in all 3 searched prior logs | No matching placement/spill evidence was found. The manifest still gives PASS only for the separate VRAM-resident output-head path; it does not prove `to_host()` ran. |
-| `pinned_ring` | NOT YET EXERCISED | No GPU-PV runtime test recorded. |
-| `shared_kv_pool` | NOT YET EXERCISED | No GPU-PV runtime test recorded. |
-| `conversation_state` | NOT YET EXERCISED | No GPU-PV runtime test recorded. |
+| `PinnedRing` (main QLite prefill ring) | CALL-SITES LOCATED; PINNED-SLOT SUCCESS NOT VERIFIED | `prefill.cpp` uses the ring for pageable prompt uploads (QSA step records, routing tables, PLE and related tables). `h2d()` can fall back to synchronous direct copies on forced-pageable mode or allocation failure, so successful inference alone does not prove pinned slots succeeded. See journal §11A. |
+| `shared_kv_pool` | NOT VERIFIED; conditional batch path | `generate.cpp` requires serving with `o.batch >= 2` plus further predicates; default `o.batch` is 0. The DFlash2 report does not record a batch override. Confirm the actual profile before considering this path. See journal §11B. |
+| `conversation_state` checkpoint save/restore | NOT VERIFIED; trigger conditional | Checkpoints require `prompt_cache > 0` and a checkpoint event. Defaults include `prompt_cache=6`, every `16384` tokens, with tail checkpoint disabled. Conversation-cache capacity alone is not proof this path ran. See journal §11C. |
 | DFlash2 | PASS on 2026-12-21 | See the dedicated DFlash2 report. |
 
 These paths should be tested deliberately and independently where possible. Do not infer their behavior from the successful Qwen4/DFlash2 run.
@@ -60,10 +60,10 @@ The two runtime reports describe a single Windows 11 Hyper-V GPU-PV guest with a
 1. Keep Q4S and `NativeHead::to_host()` marked NOT VERIFIED: the retrospective search of all three prior logs returned NO_MATCH. Do not treat this as proof of allocation failure or definite non-selection.
 2. When a controlled test is justified, exercise Q4S using the exact source predicates documented in the follow-up journal, in a separate profile/run.
 3. Exercise the separate `NativeHead::to_host()` fallback at `native_head.cpp:336`, without conflating it with the passing VRAM-resident output head and without altering the known-good DFlash2 profile.
-4. Exercise `pinned_ring`.
-5. Exercise `shared_kv_pool`.
-6. Exercise `conversation_state`.
-7. After the individual paths are covered, test at least one additional model family or configuration to assess how much of the result generalizes beyond Qwen4.
+4. Prioritize a precise `PinnedRing` decision for the main QLite prefill path; the successful inference does not distinguish pinned-slot success from its synchronous fallback.
+5. Defer `shared_kv_pool` unless the actual profile used `--batch >= 2` and satisfies the remaining source predicates.
+6. Defer `conversation_state` until the profile and request establish that a checkpoint event was reached.
+7. After the relevant individual paths are covered, test at least one additional model family or configuration to assess how much of the result generalizes beyond Qwen4.
 8. Test the Tauri Desktop App / Node host / packaged Control lifecycle separately from the already-tested Python server path.
 
 This is a test-coverage plan, not a claim that every item is required for basic Qwen4 GPU-PV inference. The currently demonstrated result is successful Qwen4 inference including DFlash2 on the specified guest.
@@ -77,3 +77,8 @@ The three existing runtime logs were searched read-only for Q4S mapping/tier and
 ## Terminology clarification (2026-12-21)
 
 `Q4sExpertSource` names an internal Strata expert-source implementation; it is **not** the model name. The recorded test model is Qwen4-35B-A3B Q4_K_XL, with DFlash2 as a separate draft pack. The source path remains an unresolved coverage item, but its applicability to this exact model/configuration must be established before treating it as a relevant next test. No model substitution is intended.
+
+
+## Additional source-level prioritization (2026-12-21)
+
+The follow-up journal §11 traces the remaining paths against the current single-GPU Qwen4 prefill source. `PinnedRing` has concrete main-prefill call sites but its pinned-allocation branch is not proven by a successful inference because the implementation safely falls back to synchronized direct copies. Shared KV is gated by serving with at least two batch slots and other conditions. Conversation-state checkpointing requires an actual checkpoint event; configured conversation-cache capacity is not proof of execution. This is the current test order, not a claim that any of these paths passed.
