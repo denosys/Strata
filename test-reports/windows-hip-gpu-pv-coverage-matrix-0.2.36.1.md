@@ -10,6 +10,8 @@ This file consolidates the results recorded in:
 
 It also carries forward the explicit untested-path list from the 2026-12-20 discussion in upstream issue #10086, updated for the DFlash2 pass completed on 2026-12-21.
 
+**Follow-up execution journal:** [windows-hip-gpu-pv-follow-up-journal-2026-12-21.md](windows-hip-gpu-pv-follow-up-journal-2026-12-21.md). All subsequent investigations, commands, profiles, outputs and outcomes are recorded there.
+
 ## Verified on the RX 6900 XT GPU-PV guest
 
 | Area | Evidence | Status |
