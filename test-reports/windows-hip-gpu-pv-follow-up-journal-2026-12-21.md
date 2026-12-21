@@ -339,3 +339,36 @@ This is a source-only trace. No runtime, model, profile, package, or build was c
 3. Defer Shared KV unless the exact test profile used `--batch >= 2`.
 4. Defer `conversation_state` until the prompt-cache/checkpoint trigger is established from the profile and request.
 5. All diagnostic work must use separate artifacts; preserve the validated DFlash2 build, ZIP, profile, and logs.
+
+
+## 12. Opt-in PinnedRing runtime instrumentation added (2026-12-21)
+
+**Purpose:** distinguish successful use of pinned ring slots from the existing safe synchronous direct-copy fallback during the same Qwen4/DFlash2 workload. This is diagnostic instrumentation only. It does not force the pinned path and does not change model/profile defaults.
+
+**Source edits on this branch**
+- `engine/include/strata/core/pinned_ring.hpp`, final blob SHA `80caf224421417c6815cbe255117c5c22804829c`.
+  - Added opt-in trace gate `STRATA_PINNED_RING_TRACE=1`.
+  - Counts successful and failed `cudaHostAlloc` calls, event creation/wait failures, H2D transfers successfully queued from pinned slots, D2H transfers using a pinned slot, no-slot synchronous fallbacks, pinned-slot event-record fallback synchronizations, and transfer failures.
+  - Emits one compact per-ring summary from `release()` only when tracing is enabled and at least one counter is nonzero.
+- `engine/src/prefill/prefill.cpp`, final blob SHA `066180f05d9a2caea5cb56d52e6acef9b11e964e`.
+  - The image-row path uses `acquire()/submit()` directly and had its own manual direct-copy fallback. That fallback now also increments the owning ring's synchronous-fallback and transfer-failure counters, so it is not omitted from the report.
+
+**Source commits**
+- Header counters/report: `30d0395bbc017b10b53fa3db7c3e9ff11d74041b`.
+- Prefill image-row fallback accounting: `9e74bf8ca988d485f41d64f18685c27d25667f72`.
+- Event wait failure accounting: `033627372c65ef351f831ff4c6e92fb6a822f2ba`.
+- Direct-fallback transfer error accounting: header `2435d3d06dfc5762915f311ae3022ba72285360b`, prefill `bd485bc92750c8dad0b13cdb7a5ba78757c5e6f2`.
+
+**Expected summary format**
+```text
+strata: PinnedRing device=N alloc_ok=N alloc_fail=N event_fail=N h2d_pinned=N d2h_pinned=N sync_fallback=N event_sync=N transfer_fail=N
+```
+
+Counter meaning:
+- `h2d_pinned`: successful H2D submissions where a pinned slot existed and its completion event was successfully recorded. This is the decisive positive evidence that the ring's pinned async upload path was used.
+- `sync_fallback`: the no-slot/pageable direct-copy fallback was selected (including the image-row special case).
+- `alloc_ok/alloc_fail`: host pinned allocation outcomes; `event_fail`: event create/wait failures; `event_sync`: a pinned-slot copy had to use stream synchronization because event recording failed.
+- `d2h_pinned`: D2H used a pinned staging slot; D2H remains synchronously drained by design.
+- `transfer_fail`: a ring transfer failed, including the direct image-row fallback.
+
+**State:** source instrumentation committed to the fork and re-read. **NOT BUILT / NOT RUNTIME-TESTED.** The trace is inactive unless the engine process starts with `STRATA_PINNED_RING_TRACE=1`. Build/package must use new, isolated output directories; preserve the validated DFlash2 package, profile, logs, and earlier builds. The first runtime validation must use the existing Qwen4-35B-A3B Q4_K_XL plus DFlash2 configuration, not a different model.
