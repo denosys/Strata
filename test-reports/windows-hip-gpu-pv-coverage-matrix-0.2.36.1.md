@@ -35,8 +35,8 @@ The following list was explicitly recorded on 2026-12-20 in upstream issue #1008
 
 | Path | Current status | Important distinction |
 |---|---|---|
-| `Q4sExpertSource::pin_tier()` (`expert_source.cpp:7938`; caller `program/generate.cpp:12073`) | NOT YET VERIFIED | Runtime caller is located. It is conditional on the Q4S metadata/layout route and serve/single-GPU/prefill-tier predicates; first inspect the existing DFlash2 logs before repeating anything. Allocation failure is handled by retries/off, not a process-fatal abort. |
-| `NativeHead::to_host()` (`native_head.cpp:336`; callers `program/generate.cpp:11331`, `:12189`) | NOT YET EXERCISED | The single-GPU caller is a late fallback when the expert cache has zero slots; the earlier manifest proves only the separate VRAM-resident path. |
+| `Q4sExpertSource::pin_tier()` (`expert_source.cpp:7938`; caller `program/generate.cpp:12073`) | NOT VERIFIED — NO_MATCH in all 3 searched prior logs | Caller and predicates are located, but the retrospective search found neither the Q4S mapping nor page-locked-tier messages. This does not prove non-selection or allocation failure; no PASS/FAIL can be assigned. Keep open for a separate, controlled test. |
+| `NativeHead::to_host()` (`native_head.cpp:336`; callers `program/generate.cpp:11331`, `:12189`) | NOT VERIFIED — NO_MATCH in all 3 searched prior logs | No matching placement/spill evidence was found. The manifest still gives PASS only for the separate VRAM-resident output-head path; it does not prove `to_host()` ran. |
 | `pinned_ring` | NOT YET EXERCISED | No GPU-PV runtime test recorded. |
 | `shared_kv_pool` | NOT YET EXERCISED | No GPU-PV runtime test recorded. |
 | `conversation_state` | NOT YET EXERCISED | No GPU-PV runtime test recorded. |
@@ -57,13 +57,18 @@ The two runtime reports describe a single Windows 11 Hyper-V GPU-PV guest with a
 
 ## Suggested verification order
 
-1. Recover evidence from the existing DFlash2/base logs for Q4S mapping and `Q4sExpertSource::pin_tier()` before launching any new test.
-2. If the prior run did not exercise a successful Q4S tier, create an isolated test using the source predicates documented in the follow-up journal.
-3. Exercise the separate `NativeHead::to_host()` fallback at `native_head.cpp:336`, without conflating it with the passing VRAM-resident output head.
+1. Keep Q4S and `NativeHead::to_host()` marked NOT VERIFIED: the retrospective search of all three prior logs returned NO_MATCH. Do not treat this as proof of allocation failure or definite non-selection.
+2. When a controlled test is justified, exercise Q4S using the exact source predicates documented in the follow-up journal, in a separate profile/run.
+3. Exercise the separate `NativeHead::to_host()` fallback at `native_head.cpp:336`, without conflating it with the passing VRAM-resident output head and without altering the known-good DFlash2 profile.
 4. Exercise `pinned_ring`.
 5. Exercise `shared_kv_pool`.
 6. Exercise `conversation_state`.
-6. After the individual paths are covered, test at least one additional model family or configuration to assess how much of the result generalizes beyond Qwen4.
-7. Test the Tauri Desktop App / Node host / packaged Control lifecycle separately from the already-tested Python server path.
+7. After the individual paths are covered, test at least one additional model family or configuration to assess how much of the result generalizes beyond Qwen4.
+8. Test the Tauri Desktop App / Node host / packaged Control lifecycle separately from the already-tested Python server path.
 
 This is a test-coverage plan, not a claim that every item is required for basic Qwen4 GPU-PV inference. The currently demonstrated result is successful Qwen4 inference including DFlash2 on the specified guest.
+
+
+## Retrospective log check (2026-12-21)
+
+The three existing runtime logs were searched read-only for Q4S mapping/tier and NativeHead placement/spill evidence. All returned `NO_MATCH`. Therefore Q4S `pin_tier()` and NativeHead `to_host()` remain **NOT VERIFIED**; absence of matching log messages is not proof that either call failed or was definitely not selected. Exact filenames and interpretation are recorded in the follow-up journal, section 9.
