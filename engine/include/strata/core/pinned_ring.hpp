@@ -37,7 +37,10 @@ public:
     cudaError_t h2d(void* dst, const void* src, size_t bytes, cudaStream_t s) {
         if (bytes == 0) return cudaSuccess;
         void* stage = acquire(bytes);
-        if (stage == nullptr) return direct(dst, src, bytes, s);
+        if (stage == nullptr) {
+            if (trace_enabled()) ++sync_fallback_;
+            return direct(dst, src, bytes, s);
+        }
         std::memcpy(stage, src, bytes);
         return submit(dst, stage, bytes, s);
     }
@@ -61,13 +64,16 @@ public:
             if (sl.p) { cudaFreeHost(sl.p); sl.p = nullptr; sl.cap = 0; }   // idle: its last copy was waited for above
             const size_t cap = bytes < kMinCap ? kMinCap : bytes;
             if (cudaHostAlloc(&sl.p, cap, cudaHostAllocPortable) != cudaSuccess) {
+                if (trace_enabled()) ++alloc_fail_;
                 cudaGetLastError();
                 sl.p = nullptr;
                 return nullptr;
             }
+            if (trace_enabled()) ++alloc_ok_;
             sl.cap = cap;
         }
         if (sl.ev == nullptr && cudaEventCreateWithFlags(&sl.ev, cudaEventDisableTiming) != cudaSuccess) {
+            if (trace_enabled()) ++event_fail_;
             cudaGetLastError();
             sl.ev = nullptr;
             return nullptr;
@@ -81,16 +87,24 @@ public:
         acquired_ = nullptr;
         cudaError_t e = cudaMemcpyAsync(dst, stage, bytes, cudaMemcpyHostToDevice, s);
         if (e != cudaSuccess) {
+            if (trace_enabled()) ++transfer_fail_;
             std::fprintf(stderr, "strata: pinned upload of %zu bytes failed: %s\n", bytes, cudaGetErrorString(e));
             return e;
         }
         if (sl != nullptr && cudaEventRecord(sl->ev, s) == cudaSuccess) {
             sl->pending = true;
+            if (trace_enabled()) ++h2d_pinned_;
             return cudaSuccess;
         }
+        if (sl != nullptr && trace_enabled()) ++event_sync_;
         cudaGetLastError();                // no event: the copy is waited for here instead
-        return cudaStreamSynchronize(s);
+        e = cudaStreamSynchronize(s);
+        if (e != cudaSuccess && trace_enabled()) ++transfer_fail_;
+        return e;
     }
+
+    // Called by acquire()/submit() call sites that use acquire() directly rather than h2d().
+    void note_direct_fallback() { if (trace_enabled()) ++sync_fallback_; }
 
     // the same copy without a pinned slot: from the caller's memory, the stream waited for
     static cudaError_t direct(void* dst, const void* src, size_t bytes, cudaStream_t s) {
@@ -105,11 +119,19 @@ public:
     cudaError_t d2h_sync(void* dst, const void* src, size_t bytes, cudaStream_t s) {
         if (bytes == 0) return cudaSuccess;
         void* stage = acquire(bytes);
+        if (stage == nullptr) {
+            if (trace_enabled()) ++sync_fallback_;
+        } else if (trace_enabled()) {
+            ++d2h_pinned_;
+        }
         cudaError_t e = cudaMemcpyAsync(stage != nullptr ? stage : dst, src, bytes, cudaMemcpyDeviceToHost, s);
         if (e == cudaSuccess) e = cudaStreamSynchronize(s);
         if (e == cudaSuccess && stage != nullptr) std::memcpy(dst, stage, bytes);
         if (stage != nullptr) acquired_ = nullptr;   // no event: the stream was drained
-        if (e != cudaSuccess) std::fprintf(stderr, "strata: download of %zu bytes failed: %s\n", bytes, cudaGetErrorString(e));
+        if (e != cudaSuccess) {
+            if (trace_enabled()) ++transfer_fail_;
+            std::fprintf(stderr, "strata: download of %zu bytes failed: %s\n", bytes, cudaGetErrorString(e));
+        }
         return e;
     }
 
@@ -133,13 +155,16 @@ public:
                 if (sl.p) { cudaFreeHost(sl.p); sl.p = nullptr; sl.cap = 0; }
                 const size_t cap = bytes < kMinCap ? kMinCap : bytes;
                 if (cudaHostAlloc(&sl.p, cap, cudaHostAllocPortable) != cudaSuccess) {
+                    if (trace_enabled()) ++alloc_fail_;
                     cudaGetLastError();
                     sl.p = nullptr;
                     return false;
                 }
+                if (trace_enabled()) ++alloc_ok_;
                 sl.cap = cap;
             }
             if (sl.ev == nullptr && cudaEventCreateWithFlags(&sl.ev, cudaEventDisableTiming) != cudaSuccess) {
+                if (trace_enabled()) ++event_fail_;
                 cudaGetLastError();
                 sl.ev = nullptr;
                 return false;
@@ -156,12 +181,32 @@ public:
             sl = Slot{};
         }
         cudaGetLastError();
+        report_stats();
         acquired_ = nullptr;
         dev_ = -1;
         next_ = 0;
     }
 
 private:
+    static bool trace_enabled() {
+        static const bool enabled = [] {
+            const char* value = std::getenv("STRATA_PINNED_RING_TRACE");
+            return value != nullptr && value[0] == '1';
+        }();
+        return enabled;
+    }
+    void report_stats() {
+        if (trace_enabled() && (alloc_ok_ || alloc_fail_ || event_fail_ || h2d_pinned_ ||
+                                d2h_pinned_ || sync_fallback_ || event_sync_ || transfer_fail_)) {
+            std::fprintf(stderr,
+                "strata: PinnedRing device=%d alloc_ok=%zu alloc_fail=%zu event_fail=%zu "
+                "h2d_pinned=%zu d2h_pinned=%zu sync_fallback=%zu event_sync=%zu transfer_fail=%zu\n",
+                dev_, alloc_ok_, alloc_fail_, event_fail_, h2d_pinned_, d2h_pinned_,
+                sync_fallback_, event_sync_, transfer_fail_);
+        }
+        alloc_ok_ = alloc_fail_ = event_fail_ = h2d_pinned_ = d2h_pinned_ = 0;
+        sync_fallback_ = event_sync_ = transfer_fail_ = 0;
+    }
     static constexpr size_t kMinCap = 64 * 1024;
     struct Slot {
         void* p = nullptr;
@@ -173,6 +218,9 @@ private:
         static const bool v = [] { const char* e = std::getenv("STRATA_TEST_PAGEABLE"); return e != nullptr && e[0] == '1'; }();
         return v;
     }
+    size_t alloc_ok_ = 0, alloc_fail_ = 0, event_fail_ = 0;
+    size_t h2d_pinned_ = 0, d2h_pinned_ = 0, sync_fallback_ = 0;
+    size_t event_sync_ = 0, transfer_fail_ = 0;
     Slot slots_[kSlots];
     Slot* acquired_ = nullptr;
     int next_ = 0;
