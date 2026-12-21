@@ -374,14 +374,111 @@ Counter meaning:
 **State:** source instrumentation committed to the fork and re-read. **NOT BUILT / NOT RUNTIME-TESTED.** The trace is inactive unless the engine process starts with `STRATA_PINNED_RING_TRACE=1`. Build/package must use new, isolated output directories; preserve the validated DFlash2 package, profile, logs, and earlier builds. The first runtime validation must use the existing Qwen4-35B-A3B Q4_K_XL plus DFlash2 configuration, not a different model.
 
 
-## 13. Development environment separation — mandatory workflow note (2026-12-21)
+## 13. Development environment separation — mandatory workflow note (corrected 2026-12-21)
 
-The user's working environments must not be conflated:
+The project uses exactly **two virtual machines**. Do not introduce a third PC/workstation environment into the workflow.
 
-- **GitHub Codespaces:** repository checkout, Git status/branch operations, source edits, commits, and report/journal updates.
-- **`VM-Strata-Windows`:** Windows 11 guest used for Windows HIP compilation, package creation, and GPU-PV runtime tests.
-- **The physical PC/browser session used to chat:** not the Strata VM and not to be assumed to contain the Codespaces checkout or VM's `C:\\S2361\\...` paths.
+1. **Linux VM — interaction, GitHub and Codespaces**
+   - The user chats with ChatGPT from this VM.
+   - GitHub is accessed from this VM.
+   - GitHub Codespaces is used online inside GitHub for repository checkout, branch/status operations, source inspection and edits, commits, and journal/report updates.
+2. **Windows VM: VM-Strata-Windows — build and runtime**
+   - Contains TheRock/ROCm, the Windows toolchain, Strata installations, source/build locations, runtime profiles, models and test artifacts.
+   - All Windows HIP compilation, packaging, device self-tests and Hyper-V GPU-PV runtime tests on the RX 6900 XT happen here.
 
-**Command-placement rule:** before giving any command, explicitly label its target environment. Git/source commands belong in the Codespaces terminal. Windows HIP build/runtime commands belong in the VM's terminal. Never instruct the user to run VM paths or PowerShell commands on the chat PC. Move source changes from Codespaces to the VM only through the user's established repository synchronization workflow; do not assume shared local paths between the two environments.
+**Normal transfer loop:** prepare and commit source/documentation in Codespaces on the Linux VM; transfer/download the required branch source or package from GitHub to VM-Strata-Windows using the user's established transfer method; compile and test in VM-Strata-Windows; report actual results back to the fork from Codespaces on the Linux VM.
 
-This note corrects a prior mistaken instruction that used the VM's Windows source path as though it were available on the PC from which the user chats.
+**Command-placement rule:** label every command with its target VM/environment. GitHub/Codespaces commands belong to the Linux VM's Codespaces session. PowerShell, Windows paths, TheRock, build, packaging and runtime commands belong only to VM-Strata-Windows. Do not tell the user to run a Windows VM command in the Linux VM terminal. Do not assume a shared filesystem between the two VMs.
+
+This corrected note supersedes the earlier inaccurate reference to a physical PC/browser as a separate environment.
+
+## 14. PinnedRing diagnostic build and runtime test — plan recorded before execution (2026-12-21)
+
+### Objective and boundaries
+
+Exercise the main single-GPU QLite prefill PinnedRing using the already established **Qwen4-35B-A3B Q4_K_XL model plus its separate DFlash2 pack** on the RX 6900 XT GPU-PV guest. This is a targeted diagnostic run, not a repeat DFlash2 benchmark and not a model change.
+
+The purpose is to determine whether the actual prefill workload obtains pinned ring slots and submits asynchronous H2D copies, or whether it completes through the existing synchronous direct-copy fallback. A successful response alone is not sufficient evidence for either path.
+
+No changes are permitted to the validated DFlash2 source/build directories, ZIP, extracted package, runtime profile, model, DFlash2 pack, or historical logs. All source/build/package/profile/log/runtime paths for this diagnostic run are separate.
+
+### Source and instrumentation identity
+
+- Branch: test/dflash2-guarded-host-buffers-0.2.36.1.
+- Main ring implementation: engine/include/strata/core/pinned_ring.hpp, blob SHA 80caf224421417c6815cbe255117c5c22804829c.
+- Image-row direct-fallback accounting: engine/src/prefill/prefill.cpp, blob SHA 066180f05d9a2caea5cb56d52e6acef9b11e964e.
+- The opt-in trace is enabled only when the engine process has STRATA_PINNED_RING_TRACE=1. The source instrumentation does not force the pinned path and does not change default behavior.
+- Main single-GPU prefill owner and call sites are traced in section 11A: QSA step records, routing tables, group bounds, weight-stationary tables, pageable PLE rows, routed-ID D2H and image-row gather/fallback.
+- The peer-prefill ring at prefill.cpp:1592 is a separate multi-GPU path and is not the target of this single-GPU run.
+
+### Isolated source and build plan — Windows VM only
+
+To preserve existing outputs, transfer the current branch source from Codespaces on the Linux VM into a fresh source root on VM-Strata-Windows:
+
+C:\S2361\pinned-ring-trace-20261221\Strata
+
+This fresh root also isolates the build script's hard-coded Vision build directories from any existing source/build tree.
+
+Reuse the already installed TheRock environment without reinstalling it:
+
+- ROCM_VENV=C:\Strata-src\.rocm-win
+- STRATA_ROCM_KEEP=1
+- STRATA_HIP_ARCHS=gfx1030
+- STRATA_VISION_HIP_ARCHS=gfx1030
+- STRATA_CMAKE_EXTRA=-DSTRATA_GEOMETRY=q4_lite
+- CMAKE_BUILD_PARALLEL_LEVEL=4
+- STRATA_NO_VISION and STRATA_NO_SPLIT remain unset, matching the known-good package composition.
+
+Use new output directories:
+
+- BUILD_DIR=C:\S2361\pinned-ring-trace-20261221\Strata\build-hip-win-q4-lite-pinned-ring-trace-20261221
+- DIST_DIR=C:\S2361\pinned-ring-trace-20261221\Strata\dist-q4-lite-pinned-ring-trace-20261221
+- ZIP: dist-q4-lite-pinned-ring-trace-20261221\strata-windows-x64-hip.zip
+- Extracted test package: C:\S2361\pinned-ring-trace-20261221\verify-package
+
+Use the repository's verified script, not a hand-built CMake command:
+
+terminal\tools\hip\build_windows.bat
+
+Build command pattern, from the isolated source root, is the previously validated invocation:
+
+& "$src\terminal\tools\hip\build_windows.bat" 2>&1 | Tee-Object -FilePath "$src\build-hip-win-q4-lite-pinned-ring-trace-20261221.log"
+
+Expected configuration remains Windows HIP, gfx1030, TheRock 10.2.0a20260930 and q4_lite. The expected engine version is 0.1.88; the produced package identity and SHA-256 must be recorded from the actual build, not assumed.
+
+### Runtime profile and procedure — Windows VM only
+
+Create a new profile by copying the known-good DFlash2 profile, never editing it in place:
+
+- Source profile: C:\S2361\strata-qwen4-dflash2-guarded-164320279.json
+- New profile: C:\S2361\strata-qwen4-dflash2-pinned-ring-trace-20261221.json
+- Point the new profile to the newly extracted engine and new engine log:
+  C:\S2361\strata-0.1.88-pinned-ring-trace-20261221.log
+- Keep the same Qwen4-35B-A3B Q4_K_XL model, DFlash2 pack, draft mode, spec=6, draft-conf=0.35, context and CPU Vision selection. Do not alter model or DFlash2 settings to manufacture a different workload.
+- Use isolated runtime directories:
+  C:\S2361\runtime-pinned-ring-trace-20261221
+  C:\S2361\draft-costs-pinned-ring-trace-20261221
+- Use a new local server port: 18094.
+- Start the engine process with STRATA_PINNED_RING_TRACE=1. Do not set STRATA_TEST_PAGEABLE; the aim is to observe the normal pinned allocation policy, not force the fallback.
+
+Procedure:
+1. Build with the verified build_windows.bat script and the isolated paths above.
+2. Extract the new ZIP to the isolated package directory and run strata-device.exe --selftest. Require PASS before runtime.
+3. Start the server from the branch's terminal directory with the copied diagnostic profile and port 18094. Capture combined output to the new diagnostic server log.
+4. Send one ordinary, short text-generation request through the existing Qwen4/DFlash2 configuration. This request is only to exercise prefill and collect ring evidence; do not treat its speed as a benchmark or repeat the earlier 9,571-token workload.
+5. Stop the server cleanly with Ctrl+C so the PinnedRing destructor/release path emits its final per-ring summary. Preserve the full build, server and engine logs.
+
+### Evidence and result classification
+
+Expected summary:
+
+strata: PinnedRing device=N alloc_ok=N alloc_fail=N event_fail=N h2d_pinned=N d2h_pinned=N sync_fallback=N event_sync=N transfer_fail=N
+
+- PASS for the pinned asynchronous H2D path requires h2d_pinned > 0. Record alloc_ok, alloc_fail, event_fail, sync_fallback, event_sync and transfer_fail as observed. A nonzero sync_fallback can coexist with PASS if at least one pinned H2D submission succeeded; describe the mixed behavior accurately.
+- If h2d_pinned is zero but sync_fallback is positive, the diagnostic proves only fallback use; the pinned async path remains NOT VERIFIED unless the counters specifically establish why it was unavailable.
+- alloc_fail > 0 or event_fail > 0 is evidence of a pinned allocation/event setup problem, but is not by itself proof that the synchronous fallback failed.
+- transfer_fail > 0 is a transfer failure and must be recorded as FAIL for the corresponding transfer path.
+- If no PinnedRing summary appears, record NOT VERIFIED; do not infer success from the inference alone.
+- Record the actual commands, package size/SHA-256, self-test output, runtime output, summary counters, and PASS/FAIL/NOT YET EXERCISED result after execution.
+
+**Current state:** source instrumentation is committed and present in the branch; this plan is documented. The diagnostic build and runtime test are **NOT YET EXERCISED**. No new build, package, profile, or inference has been created or launched in this session.
