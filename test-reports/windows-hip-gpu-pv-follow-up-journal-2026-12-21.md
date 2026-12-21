@@ -700,3 +700,36 @@ Create a new profile from the untouched reference profile, with these exact diff
 **Evidence criterion unchanged:** `h2d_pinned > 0` proves at least one successful pinned asynchronous H2D submission. Record fallback and error counters separately. The DFlash2 feature remains independently **PASS** from the earlier test; it is neither repeated nor part of this PinnedRing diagnostic.
 
 **Current state:** the DFlash2-based diagnostic copy was created but never started; it is superseded. The corrected plain-Qwen4 PinnedRing profile is not yet created and runtime remains **NOT YET EXERCISED**.
+
+
+## 20. PinnedRing runtime attempt on plain Qwen4 — NOT VERIFIED (2026-12-21)
+
+### Runtime configuration and launch correction
+
+- Runtime profile: `C:\\S2361\\strata-qwen4-pinned-ring-trace-20261221.json`.
+- Isolated package: `C:\\S2361\\pinned-ring-trace-20261221\\verify-package`; engine reported version `0.1.88`.
+- Server port: `18094`.
+- Diagnostic environment: `STRATA_PINNED_RING_TRACE=1`; `STRATA_TEST_PAGEABLE` was not set.
+- Runtime remained plain Qwen4: `drafting = off`, no `dflash2` property, CPU Vision, same Qwen4 Q4_K_XL model and the previously recorded non-drafter configuration.
+- **Correction to §19:** the first launch rejected the native IQ pack because `--spec` was absent. The engine's native-pack validation requires `--spec T` with `T >= 2`; the working profile therefore includes `--spec 2` in the engine arguments. This is a native IQ-pack requirement, not evidence that DFlash2 was attached. The earlier §19 instruction to remove `--spec` is superseded.
+- The successful profile retained the user's `--vram-reserve-mib 512` setting.
+
+### Actual runtime evidence
+
+- Engine started and reached READY on port 18094. Engine log: `C:\\S2361\\strata-0.1.88-pinned-ring-trace-20261221-attempt2.log`.
+- One ordinary ASCII text request was submitted as UTF-8 JSON. The request completed:
+  - Prompt: 33 tokens, 571 ms, 57.7 tokens/s.
+  - Generation: 48 tokens, 1793 ms, 26.8 tokens/s.
+  - Server output: `drafts accepted 4 of 5` (recorded as a raw runtime observation; it is not used as proof of DFlash2).
+- The engine reported `R4 hit path ON`, all 40/40 prompt layers on int8 kernels, and an AMD RX 6900 XT GPU runtime. This confirms the request used the GPU-backed model path, but does not establish PinnedRing transfer counters.
+- After the user stopped the server, `Get-Process strata` returned no process. The engine log and the server log `C:\\S2361\\strata-pinned-ring-server-20261221-attempt2.log` contained no `PinnedRing` summary.
+- The expected release summary and its counters (`h2d_pinned`, `d2h_pinned`, `sync_fallback`, `event_sync`, `transfer_fail`, etc.) were therefore not captured.
+
+### Outcome
+
+- Runtime launch and one-request inference: **PASS**.
+- GPU-backed Qwen4 inference: **PASS** (as reported by the engine log).
+- PinnedRing asynchronous pinned H2D evidence: **NOT VERIFIED**. No `h2d_pinned` value was emitted; it is not valid to infer either a positive or zero count.
+- PinnedRing transfer-error status: **NOT VERIFIED**. No `transfer_fail` value was emitted.
+- Overall PinnedRing runtime diagnostic: **NOT VERIFIED**, not FAIL. The process is stopped and was not restarted; no further runtime result is claimed.
+- No known-good DFlash2 profile, package, model, or DFlash2 test result was modified.
