@@ -277,3 +277,65 @@ The recorded DFlash2 test configuration uses **Qwen4-35B-A3B, Q4_K_XL**, with th
 The engine's `Q4sExpertSource::pin_tier()` is a conditional internal implementation whose applicability/activation must be established from the exact model metadata/layout and runtime selection. The `NO_MATCH` result in section 9 does not establish that this path applies to the recorded model, nor that it was selected, called, or failed.
 
 **Corrected next-step rule:** do not make Q4S the next test or ask for a different model. Keep the source path listed as an unresolved code-coverage item only; before considering it relevant to this established Qwen4-35B-A3B configuration, confirm applicability from the exact model metadata/layout already in use. No model substitution, new inference, build, or profile change is authorized by the prior log search.
+
+
+## 11. Prioritizing the remaining paths against the tested single-GPU Qwen4 prefill (2026-12-21)
+
+This is a source-only trace. No runtime, model, profile, package, or build was changed.
+
+### A. PinnedRing — first candidate for the existing workload; pinned-success still unproven
+
+**Source identities**
+- `engine/include/strata/core/pinned_ring.hpp`, blob `6e3757a7415757422a842c01731ea04d42ee8528`.
+- `engine/src/prefill/prefill.cpp`, blob `69df380ef569cda9d040f2995f54a442e750126f`.
+
+**Main single-GPU prefill ring**
+- `prefill.cpp:1926`: the main `Prefill::Impl` owns `core::PinnedRing up_ring`; its comment identifies it as the ring for pageable uploads in the prompt path.
+- `prefill.cpp:11411`: QSA-layer step records are uploaded through `m.up_ring.h2d(...)`.
+- `prefill.cpp:7513-7514`: routing-table uploads use `m.up_ring.h2d(...)` when the mapped-group route is not used.
+- `prefill.cpp:7976`: group-bounds upload uses the ring on the pageable route.
+- `prefill.cpp:8036-8037`: weight-stationary tables are uploaded through the ring.
+- `prefill.cpp:5211` and `10677`: PLE embedding rows use the ring on the pageable fallback.
+- `prefill.cpp:7162`: a routed-IDs download uses `m.up_ring.d2h_sync(...)`.
+- `prefill.cpp:5099-5107`: image embedding rows are gathered into a slot via `acquire/submit`; if no slot is available, the code uses synchronous direct copies.
+- `prefill.cpp:11940-11948`: `Prefill::reserve_uploads(T)` reserves ring slots sized for the largest routing-table upload and, where needed, pageable PLE rows.
+- `prefill.cpp:1592` is a separate `PeerPrefill` ring for the multi-GPU peer path; that is not the path to prioritize for this single-GPU test.
+
+**Exact allocation/fallback semantics**
+- `PinnedRing::h2d()` calls `acquire()`; when a slot is obtained, it copies into pinned staging and `submit()` queues the DMA and records the slot event.
+- `acquire()` has four slots, grows each to at least 64 KiB, and uses `cudaHostAlloc(..., cudaHostAllocPortable)`. Reuse waits for the slot's event.
+- It returns no slot when `STRATA_TEST_PAGEABLE=1`, device selection is unavailable/mismatched, or pinned allocation/event setup fails. The caller then falls back to `PinnedRing::direct()`, which synchronizes the stream before returning.
+- The successful DFlash2 inference therefore does **not** by itself prove that the pinned allocation branch succeeded: the synchronous fallback can also return success. There is no success log emitted by this header. Nor do the existing three runtime logs provide direct proof of which branch was used.
+
+**Assessment:** `PinnedRing` is a more relevant next investigation than the conditional shared-KV pool for a normal single-GPU prompt. Its real prefill call sites are located. Runtime entry into a particular call site and successful pinned-slot allocation are still **NOT VERIFIED**; do not mark PASS solely from the successful inference. If pursued, the diagnostic must distinguish pinned-slot success from the direct synchronous fallback, and must use a separate build/package/profile while preserving the validated DFlash2 artifacts.
+
+### B. Shared KV pool — conditional batch feature, not the default single-request path
+
+**Source identity:** `engine/src/program/generate.cpp`, blob `18a3684b838d62599159632cd81b6f3f4c7d7170`.
+
+- `generate.cpp:1260`: the engine's default `o.batch` is 0.
+- `generate.cpp:9035-9038`: `shared_kv_want` requires the feature enabled (or an applicable platform-specific default), `o.serve`, `o.batch >= 2`, `o.kv_resident <= 0`, no QSA elastic KV, no same-device split, and at least one QSA layer.
+- Therefore, unless the DFlash2 profile explicitly configured batch >= 2 and satisfied the other predicates, this path could not have been active in that run. The report does not record a batch override.
+- **Priority:** do not make Shared KV the next test until the existing profile's actual batch setting is confirmed. It is not a generic requirement for the already-passing single-request DFlash2 result.
+
+### C. Conversation running-state checkpoints — conditional on checkpoint events
+
+**Source identities**
+- `engine/src/core/conversation_state.cpp`, blob `d6727791cd73d8c5be2603ade3c92c817e532989`.
+- Activation/call logic in `engine/src/program/generate.cpp`, blob `18a3684b838d62599159632cd81b6f3f4c7d7170`.
+
+- `generate.cpp:1330`: default `prompt_cache = 6`.
+- `generate.cpp:1371-1372`: default `prompt_cache_every = 16384`; `prompt_cache_tail = false`.
+- `generate.cpp:17634`: `checkpoint_at()` does nothing unless `o.prompt_cache > 0` and the checkpoint position is at least one token.
+- `generate.cpp:17857-17860`: periodic checkpoints require `prompt_cache_every > 0`; the optional near-tail checkpoint additionally requires `prompt_cache_tail`.
+- Consequently, a successful normal response or the reported conversation-cache capacity does not alone prove that the `conversation_state.cpp` checkpoint save/restore path ran. The request must hit a checkpoint event, and the profile can override these defaults.
+
+**Priority:** after confirming the profile's checkpoint options and the observed prompt length, decide whether the existing run could have triggered this path. Do not equate the conversation-cache capacity with proof of a running-state checkpoint.
+
+### Sequencing decision
+
+1. Keep Q4S and NativeHead `to_host()` unverified; do not make either one the immediate test based on the previous NO_MATCH.
+2. Prioritize a precise PinnedRing coverage decision, because its main ring is part of the ordinary prefill implementation and has concrete Q4Lite prefill call sites. Prove pinned allocation separately from the safe synchronous fallback.
+3. Defer Shared KV unless the exact test profile used `--batch >= 2`.
+4. Defer `conversation_state` until the prompt-cache/checkpoint trigger is established from the profile and request.
+5. All diagnostic work must use separate artifacts; preserve the validated DFlash2 build, ZIP, profile, and logs.
