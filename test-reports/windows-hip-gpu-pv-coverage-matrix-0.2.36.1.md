@@ -37,7 +37,7 @@ The following list was explicitly recorded on 2026-12-20 in upstream issue #1008
 |---|---|---|
 | `Q4sExpertSource::pin_tier()` (`expert_source.cpp:7938`; caller `program/generate.cpp:12073`) | NOT VERIFIED — applicability/runtime selection unconfirmed | This is an internal Strata expert-source code path, **not a model name**. The tested configuration remains Qwen4-35B-A3B Q4_K_XL with a separate DFlash2 draft pack. The three-log NO_MATCH does not prove whether this path applies to that model/configuration, whether it was selected, or whether allocation failed. Do not substitute a model or launch a test until applicability is established from the exact model metadata/layout. |
 | `NativeHead::to_host()` (`native_head.cpp:336`; callers `program/generate.cpp:11331`, `:12189`) | NOT VERIFIED — NO_MATCH in all 3 searched prior logs | No matching placement/spill evidence was found. The manifest still gives PASS only for the separate VRAM-resident output-head path; it does not prove `to_host()` ran. |
-| `PinnedRing` (main QLite prefill ring) | DIAGNOSTIC INSTRUMENTATION COMMITTED; NOT BUILT / NOT RUNTIME-TESTED | Main prefill call-sites are located. Opt-in `STRATA_PINNED_RING_TRACE=1` now reports allocation results, pinned async H2D uploads, synchronous fallbacks and errors. A positive `h2d_pinned` count will prove pinned-slot use; a successful inference alone will not. See journal §§11A, 12. |
+| `PinnedRing` (main QLite prefill ring) | PLAN DOCUMENTED; NOT BUILT / NOT RUNTIME-TESTED | Source instrumentation is present. The isolated test will use the same Qwen4-35B-A3B Q4_K_XL plus DFlash2 configuration with STRATA_PINNED_RING_TRACE=1; h2d_pinned > 0 is required to PASS the pinned async H2D path. A successful inference alone is insufficient. See journal §§11A, 12, 14. |
 | `shared_kv_pool` | NOT VERIFIED; conditional batch path | `generate.cpp` requires serving with `o.batch >= 2` plus further predicates; default `o.batch` is 0. The DFlash2 report does not record a batch override. Confirm the actual profile before considering this path. See journal §11B. |
 | `conversation_state` checkpoint save/restore | NOT VERIFIED; trigger conditional | Checkpoints require `prompt_cache > 0` and a checkpoint event. Defaults include `prompt_cache=6`, every `16384` tokens, with tail checkpoint disabled. Conversation-cache capacity alone is not proof this path ran. See journal §11C. |
 | DFlash2 | PASS on 2026-12-21 | See the dedicated DFlash2 report. |
@@ -57,17 +57,15 @@ The two runtime reports describe a single Windows 11 Hyper-V GPU-PV guest with a
 
 ## Suggested verification order
 
-1. Keep Q4S and `NativeHead::to_host()` marked NOT VERIFIED: the retrospective search of all three prior logs returned NO_MATCH. Do not treat this as proof of allocation failure or definite non-selection.
-2. When a controlled test is justified, exercise Q4S using the exact source predicates documented in the follow-up journal, in a separate profile/run.
-3. Exercise the separate `NativeHead::to_host()` fallback at `native_head.cpp:336`, without conflating it with the passing VRAM-resident output head and without altering the known-good DFlash2 profile.
-4. Prioritize a precise `PinnedRing` decision for the main QLite prefill path; the successful inference does not distinguish pinned-slot success from its synchronous fallback.
-5. Defer `shared_kv_pool` unless the actual profile used `--batch >= 2` and satisfies the remaining source predicates.
-6. Defer `conversation_state` until the profile and request establish that a checkpoint event was reached.
-7. After the relevant individual paths are covered, test at least one additional model family or configuration to assess how much of the result generalizes beyond Qwen4.
-8. Test the Tauri Desktop App / Node host / packaged Control lifecycle separately from the already-tested Python server path.
+1. **PinnedRing first:** execute the already-documented isolated diagnostic build and runtime plan in journal §14. Use the same Qwen4/DFlash2 model configuration and opt-in trace; prove actual pinned asynchronous H2D use with h2d_pinned > 0. Keep all known-good artifacts untouched.
+2. Keep Q4S pin_tier() marked NOT VERIFIED. Its applicability to the exact Qwen4 model/configuration must be established from actual model metadata/layout before considering any controlled trigger. Q4S is an internal code path, not a model name.
+3. Exercise the separate NativeHead::to_host() fallback at native_head.cpp:336, without conflating it with the passing VRAM-resident output head and without altering the known-good DFlash2 profile.
+4. Defer shared_kv_pool unless the actual profile is deliberately configured with batch >= 2 and satisfies the remaining source predicates.
+5. Defer conversation_state until the profile and request establish that a checkpoint event is reached.
+6. After relevant individual paths are covered, test at least one additional model family or configuration to assess generalization beyond Qwen4.
+7. Test the Tauri Desktop App / Node host / packaged Control lifecycle separately from the already-tested Python server path.
 
 This is a test-coverage plan, not a claim that every item is required for basic Qwen4 GPU-PV inference. The currently demonstrated result is successful Qwen4 inference including DFlash2 on the specified guest.
-
 
 ## Retrospective log check (2026-12-21)
 
@@ -87,3 +85,13 @@ The follow-up journal §11 traces the remaining paths against the current single
 ## PinnedRing diagnostic patch status (2026-12-21)
 
 Opt-in source instrumentation for the main QLite prefill ring has been committed to the test branch. It is inactive by default and is enabled only with `STRATA_PINNED_RING_TRACE=1`. The counters distinguish successful pinned asynchronous H2D slot submissions from synchronous no-slot fallback. The source patch has **not yet been built or runtime-tested**. See follow-up journal §12 for source blob identities, commit IDs, and exact counter semantics.
+
+
+## Development environment workflow — corrected (2026-12-21)
+
+The project uses exactly two VMs:
+
+- **Linux VM:** the user chats with ChatGPT, accesses GitHub, and uses GitHub Codespaces online inside GitHub for repository, branch, source, commit and documentation work.
+- **Windows VM VM-Strata-Windows:** contains TheRock/ROCm, toolchain, Strata installations, models, profiles and test artifacts; all Windows HIP builds and Hyper-V GPU-PV tests run here.
+
+The source/package transfer from Codespaces on the Linux VM to VM-Strata-Windows follows the user's established workflow. There is no third physical-PC development environment. Every command must explicitly name its target VM; do not issue Windows PowerShell/VM-path commands for the Linux VM.
