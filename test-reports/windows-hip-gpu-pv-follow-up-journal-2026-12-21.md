@@ -372,3 +372,16 @@ Counter meaning:
 - `transfer_fail`: a ring transfer failed, including the direct image-row fallback.
 
 **State:** source instrumentation committed to the fork and re-read. **NOT BUILT / NOT RUNTIME-TESTED.** The trace is inactive unless the engine process starts with `STRATA_PINNED_RING_TRACE=1`. Build/package must use new, isolated output directories; preserve the validated DFlash2 package, profile, logs, and earlier builds. The first runtime validation must use the existing Qwen4-35B-A3B Q4_K_XL plus DFlash2 configuration, not a different model.
+
+
+## 13. Development environment separation — mandatory workflow note (2026-12-21)
+
+The user's working environments must not be conflated:
+
+- **GitHub Codespaces:** repository checkout, Git status/branch operations, source edits, commits, and report/journal updates.
+- **`VM-Strata-Windows`:** Windows 11 guest used for Windows HIP compilation, package creation, and GPU-PV runtime tests.
+- **The physical PC/browser session used to chat:** not the Strata VM and not to be assumed to contain the Codespaces checkout or VM's `C:\\S2361\\...` paths.
+
+**Command-placement rule:** before giving any command, explicitly label its target environment. Git/source commands belong in the Codespaces terminal. Windows HIP build/runtime commands belong in the VM's terminal. Never instruct the user to run VM paths or PowerShell commands on the chat PC. Move source changes from Codespaces to the VM only through the user's established repository synchronization workflow; do not assume shared local paths between the two environments.
+
+This note corrects a prior mistaken instruction that used the VM's Windows source path as though it were available on the PC from which the user chats.
