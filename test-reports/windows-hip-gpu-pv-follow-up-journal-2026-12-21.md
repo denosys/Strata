@@ -76,15 +76,9 @@ The previous 2026-12-20 issue #10086 checklist named this path as not exercised.
 
 **NOT YET EXERCISED.**
 
-### Required investigation before runtime test
+### Investigation state and next step
 
-1. Trace the caller of `Q4sExpertSource::pin_tier` in the current 0.2.36.1 source.
-2. Identify the precise run-profile option / model artifact / runtime policy that activates this Q4S pinned tier.
-3. Check whether the successful Qwen4 profile actually enters this code path. Do not assume it does merely because the Q4S route was compiled in.
-4. Only then create a new isolated diagnostic profile; do not modify the working DFlash2 profile or its runtime directories.
-5. Record the first allocator line, the resulting error or success, whether server reaches READY, and whether a real generation request completes.
-
-No test command or activation variable has yet been confirmed for this path.
+The source call-site and its complete runtime predicates have now been located; see section 7A. Do not create a speculative profile. First inspect the two already-existing DFlash2-run logs listed in section 7A for the Q4S mapping and page-locked-tier result. Only if those logs show that the tier was not selected or remained off should a new isolated runtime test be considered.
 
 ## 2. Follow-up target B — NativeHead mapped-host path
 
@@ -100,13 +94,9 @@ The current branch's `engine/src/core/native_head.cpp` has distinct host-pinned 
 
 **NOT YET EXERCISED for the mapped-pinned-host placement / OOM branch.** The VRAM-resident output-head path is already PASS and must remain marked PASS.
 
-### Required investigation before runtime test
+### Investigation state and next step
 
-1. Trace the current runtime call site(s) for `NativeHead::to_host()` and distinguish them from the `STRATA_HEAD_HOST` branch in `NativeHead::load()`.
-2. Determine which path corresponds to the original untested `native_head.cpp:336` checklist item in the current source revision.
-3. Use a new diagnostic profile and isolated runtime directory if the path can safely be forced. Never edit the working DFlash2 profile.
-4. Because `hipHostMalloc` is known to fail on this GPU-PV guest, expect that a forced mapped-host request may fail; record the exact error and startup stage. Do not describe a controlled failure as a regression of the already-working VRAM path.
-5. Do not change engine source until the runtime path and failure are confirmed.
+The exact `NativeHead::to_host()` call sites and single-GPU trigger are now documented in section 7B. The prior manifest proves the head stayed in VRAM, so it does not exercise this fallback. Before designing a separate isolated trigger, inspect the existing DFlash2 and base-run logs for placement/spill messages. Never edit the known-good DFlash2 profile. Any controlled failure of the mapped-host request must be recorded separately from the already-passing VRAM-resident path.
 
 ## 3. Other previously listed paths — still open
 
