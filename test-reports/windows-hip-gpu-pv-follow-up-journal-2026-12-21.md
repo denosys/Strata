@@ -487,3 +487,23 @@ strata: PinnedRing device=N alloc_ok=N alloc_fail=N event_fail=N h2d_pinned=N d2
 - Record the actual commands, package size/SHA-256, self-test output, runtime output, summary counters, and PASS/FAIL/NOT YET EXERCISED result after execution.
 
 **Current state:** source instrumentation is committed and present in the branch; this plan is documented. The diagnostic build and runtime test are **NOT YET EXERCISED**. No new build, package, profile, or inference has been created or launched in this session.
+
+
+## 15. Codespaces branch preflight before PinnedRing transfer (2026-12-21)
+
+**Environment:** Linux VM → GitHub Codespaces.
+
+The first read-only Codespaces preflight was run before preparing the source transfer:
+
+```text
+git status --short --branch && git rev-parse HEAD
+## test/windows-hip-registered-pages-0.2.36.1...origin/test/windows-hip-registered-pages-0.2.36.1
+1643202790c492d4c82e0671b3e908e8ace1993e
+```
+
+- Working tree: clean (no short-status file entries).
+- Checked-out branch: `test/windows-hip-registered-pages-0.2.36.1`, which is not the required PinnedRing work branch.
+- Required branch: `test/dflash2-guarded-host-buffers-0.2.36.1`.
+- No source edits, branch switch, archive creation, transfer, build, package, profile modification, or inference has been performed as part of this preflight.
+- **Disposition:** do not prepare/transfer source from the current branch. First fetch origin and switch the Codespace checkout to the required branch, then verify its HEAD and clean status before creating the source archive.
+- This preflight does not change any GPU-PV test result; PinnedRing remains **PLAN DOCUMENTED; NOT BUILT / NOT RUNTIME-TESTED**.
