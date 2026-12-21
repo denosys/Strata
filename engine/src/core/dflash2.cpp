@@ -4,6 +4,7 @@
 #include "strata/core/dflash2_attention_mode.hpp"
 #include "strata/core/geometry.hpp"
 #include "strata/core/kqp_amd.hpp"
+#include "strata/core/pin_budget.hpp"
 #include "strata/core/r9700_q4_draft.hpp"
 #ifdef STRATA_RTX30_CUDA
 #include "strata/core/rtx30_q4.hpp"
@@ -114,8 +115,18 @@ Rtx30DpendPool& rtx30_dpend_pool() {
 using Clock = std::chrono::steady_clock;
 double ms_since(Clock::time_point t) { return std::chrono::duration<double, std::milli>(Clock::now() - t).count(); }
 
+// Use the guarded allocator for DFlash2 host buffers required by the Windows HIP path.
+// Other builds retain the original cudaHostAlloc behavior.
+cudaError_t pinned_host(void** p, size_t bytes, unsigned flags) {
+#if defined(_WIN32) && defined(STRATA_USE_HIP)
+    return strata::core::host_alloc_guarded(p, bytes, flags);
+#else
+    return cudaHostAlloc(p, bytes, flags);
+#endif
+}
+
 bool mapped(size_t bytes, void** h, void** d) {
-    if (cudaHostAlloc(h, bytes, cudaHostAllocMapped) != cudaSuccess) return false;
+    if (pinned_host(h, bytes, cudaHostAllocMapped) != cudaSuccess) return false;
     std::memset(*h, 0, bytes);
     return cudaHostGetDevicePointer(d, *h, 0) == cudaSuccess;
 }
@@ -1292,7 +1303,7 @@ float* Dflash2Drafter::defer_rows(int64_t pos0, int n, std::string& err) {
             }
             dpend_bytes_ = bytes;
 #else  // not STRATA_RTX30_CUDA: the base text
-        if (cudaHostAlloc((void**) &dpend_, (size_t) kRing2048 * taps_.size() * (size_t) N_ * 4, cudaHostAllocPortable) != cudaSuccess) {
+        if (pinned_host((void**) &dpend_, (size_t) kRing2048 * taps_.size() * (size_t) N_ * 4, cudaHostAllocPortable) != cudaSuccess) {
             (void) cudaGetLastError();
             dpend_ = nullptr;
             err = "dflash2: the deferred-rows buffer does not fit in pinned memory";
