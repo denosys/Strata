@@ -533,3 +533,17 @@ git branch --list test/dflash2-guarded-host-buffers-0.2.36.1
 ```
 
 The command returned no output. This means the target branch is not currently checked out as a local working branch inside this Codespace; the preceding `git fetch origin` confirmed that its remote-tracking ref `origin/test/dflash2-guarded-host-buffers-0.2.36.1` exists. No Windows VM or separate physical-PC Git environment is involved. Next action: create/switch the Codespace working branch to track that fetched origin branch with `git switch --track origin/test/dflash2-guarded-host-buffers-0.2.36.1`, then verify branch and HEAD in Codespaces.
+
+
+### 15.3 Codespaces switched to the required work branch (2026-12-21)
+
+**Environment:** GitHub Codespaces online, `/workspaces/Strata`.
+
+The user executed:
+
+```text
+git switch --track origin/test/dflash2-guarded-host-buffers-0.2.36.1
+Switched to a new branch 'test/dflash2-guarded-host-buffers-0.2.36.1'
+```
+
+The Codespace working branch is now the required PinnedRing work branch and tracks the fetched `origin/test/dflash2-guarded-host-buffers-0.2.36.1`. No source archive or file transfer has been prepared yet. Next, verify Codespaces working-tree status and compare local HEAD against the remote-tracking HEAD before packaging source for VM-Strata-Windows.
