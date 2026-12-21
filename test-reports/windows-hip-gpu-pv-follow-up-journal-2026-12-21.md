@@ -561,3 +561,20 @@ From https://github.com/denosys/Strata
 ```
 
 This synchronized the new journal updates made during the Codespaces branch handoff. No source transfer, source edit, build, package, profile modification, or runtime test has occurred yet. Next, inspect the Codespace working-tree status and compare its checked-out HEAD with its origin-tracking ref. Since any later journal updates on GitHub advance the branch again, refetch before preparing the final source archive.
+
+
+## 16. GitHub source archive downloaded to VM-Strata-Windows — checksum observed (2026-12-21)
+
+**Environment:** `VM-Strata-Windows`, PowerShell; downloaded file located in the VM user's Downloads folder.
+
+The user ran `Get-FileHash ... -Algorithm SHA256` on the ZIP downloaded using the GitHub archive URL for commit `bfb07e557b64bbb8224b259d11a640d832a837db`. PowerShell returned:
+
+```text
+Algorithm       Hash
+SHA256          863172859E51D148D7C94918353FD28E4ED15E55500261F8E187D46246EF3288
+```
+
+**Interpretation / limitation:** this is the observed checksum of the downloaded ZIP bytes. It is expected that a GitHub-generated archive can have a different checksum from a separate ZIP made with `git archive`, because they are separately generated archive files. However, the checksum alone does **not** prove that the ZIP's extracted file contents match commit `bfb07e557b64bbb8224b259d11a640d832a837db`. That identity remains **NOT YET VERIFIED** until the archive root/listing and representative tracked source files are checked against the GitHub commit.
+
+No extraction, build, package, profile modification, or runtime test has been performed yet. The known-good DFlash2 artifacts remain untouched. Next step: inspect the archive listing in Downloads, confirm its top-level directory, then extract into the dedicated isolated path from section 14 and verify the source identities before compiling.
+
