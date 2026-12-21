@@ -600,3 +600,23 @@ Strata-bfb07e557b64bbb8224b259d11a640d832a837db/.github/ISSUE_TEMPLATE/benchmark
 This confirms that the downloaded ZIP is readable and has the expected single top-level GitHub archive directory. It does not yet verify individual source-file contents against their Git blob identities.
 
 **Disposition:** archive structure check PASS. Source identity remains NOT YET VERIFIED. Next step is extraction into a fresh isolated directory, with a guard against overwriting an existing path, followed by exact Git blob-hash checks for the two PinnedRing-instrumented source files before building.
+
+
+## 17. Upstream Strata 0.2.37 release impact assessment (2026-12-21)
+
+**Release checked:** `Niko1221/Strata`, tag `v0.2.37`, published 2026-12-21 18:16:16 UTC. The annotated tag resolves to source commit `7c98495a367b22cd968bb46f0a474058dbaf377b`. Release notes identify App 0.2.37, Control 0.1.89 and Qwen4-35B-A3B engine 0.1.89. The release contains a Windows x64 HIP Q4-Lite package asset (`strata-q4-lite-0.1.89-windows-x86_64-hip.tar.gz`, 855,035,499 bytes; published SHA-256 `ed787a50c714c7f2b7a191548d62dcd8ad63e4f8665c5a7df0aaeed24374efde`).
+
+### Source comparison relevant to the in-progress PinnedRing diagnostic
+
+- Upstream `v0.2.37` `engine/include/strata/core/pinned_ring.hpp` blob SHA is `6e3757a7415757422a842c01731ea04d42ee8528`. This is the same uninstrumented PinnedRing base blob from which this branch's diagnostic counters were added (instrumented branch blob `80caf224421417c6815cbe255117c5c22804829c`). The underlying PinnedRing allocation/slot/event algorithm is therefore byte-identical to the source base used by this targeted diagnostic.
+- Upstream `v0.2.37` `engine/src/prefill/prefill.cpp` blob SHA is `bbb2e6edaaade61dc19a8737e216e693d793ead0`. It still owns and uses the main single-GPU `core::PinnedRing up_ring`, and the pageable image-row path still uses `acquire()` / `submit()` with the synchronous `PinnedRing::direct()` fallback. Call-site line numbers have moved and the file has other changes; do not claim this 0.2.36.1 run validates all of 0.2.37.
+- Important compatibility finding: upstream `v0.2.37` `engine/src/core/dflash2.cpp` blob `03a91f2617694fc891d14782f7e72d7e07ce8137` does **not** contain this branch's Windows HIP `pinned_host()` wrapper that routes mapped DFlash2 host allocations through `strata::core::host_alloc_guarded`. The current diagnostic branch file blob `8608bbc96513341d4f0d2d787dee26e3ab80c8c6` does contain it. Do not silently replace the test source with unmodified v0.2.37 while retaining the DFlash2 GPU-PV profile; that would drop the already-validated host-allocation workaround.
+- The release includes a prebuilt Windows HIP artifact, but it does not contain this branch's opt-in PinnedRing trace counters. It cannot provide the decisive `h2d_pinned` evidence by itself.
+
+### Decision
+
+The already-prepared isolated build from the 0.2.36.1 diagnostic branch remains a valid, narrowly scoped test of that version's PinnedRing implementation on the user's GPU-PV guest. **Do not cancel or discard the build solely because v0.2.37 was released.** Complete this test with its existing guarded DFlash2 code and opt-in trace, and report it strictly as a 0.2.36.1 result—not as a v0.2.37 validation.
+
+Any later v0.2.37 diagnostic run must be a separate source/build/package/profile. It must port both (1) the PinnedRing trace instrumentation to the updated prefill call sites and (2) the Windows HIP DFlash2 `host_alloc_guarded` wrapper, then verify the resulting source changes and package independently. No existing build, ZIP, profile, logs, model or known-good DFlash2 result is to be overwritten.
+
+**Current in-progress test status unchanged:** PinnedRing diagnostic build/runtime on 0.2.36.1 remains NOT YET EXERCISED until the actual build and runtime output are received.
