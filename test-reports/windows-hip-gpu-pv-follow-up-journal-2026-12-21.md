@@ -547,3 +547,17 @@ Switched to a new branch 'test/dflash2-guarded-host-buffers-0.2.36.1'
 ```
 
 The Codespace working branch is now the required PinnedRing work branch and tracks the fetched `origin/test/dflash2-guarded-host-buffers-0.2.36.1`. No source archive or file transfer has been prepared yet. Next, verify Codespaces working-tree status and compare local HEAD against the remote-tracking HEAD before packaging source for VM-Strata-Windows.
+
+
+### 15.4 Codespaces fetched the newly advanced work branch (2026-12-21)
+
+**Environment:** GitHub Codespaces online, `/workspaces/Strata`.
+
+After switching to the required tracking branch, the user executed `git fetch origin`. The output confirms that the remote-tracking ref advanced from the earlier preflight documentation commit to the current work-branch commit:
+
+```text
+From https://github.com/denosys/Strata
+   c102a5f37..95686e694  test/dflash2-guarded-host-buffers-0.2.36.1 -> origin/test/dflash2-guarded-host-buffers-0.2.36.1
+```
+
+This synchronized the new journal updates made during the Codespaces branch handoff. No source transfer, source edit, build, package, profile modification, or runtime test has occurred yet. Next, inspect the Codespace working-tree status and compare its checked-out HEAD with its origin-tracking ref. Since any later journal updates on GitHub advance the branch again, refetch before preparing the final source archive.
