@@ -1,7 +1,7 @@
 # Windows HIP / Hyper-V GPU-PV test — Strata 0.2.36.1
 
 **Test date:** 2026-12-21  
-**Result:** PASS for the tested Qwen4 text-inference path, CPU Vision path and functional HIP Vision reader path. GPU utilization for the HIP Vision request was not independently quantified.
+**Result:** PASS for the tested Qwen4 text-inference path, CPU Vision path, functional HIP Vision reader path, NativeHead VRAM residency, and Windows registered-page coverage for the non-resident expert arena. GPU utilization during the HIP Vision request was not independently quantified.
 
 This report records a real-hardware test of the Windows HIP registered-host-pages port on a Hyper-V GPU-PV guest. It is a single-system functional validation, not a general compatibility claim or a multi-run performance benchmark.
 
@@ -97,6 +97,28 @@ An attempt was made to inspect Windows `GPU Engine` performance counters in the 
 - No numerical GPU utilization percentage, Vision latency benchmark, or independent trace of kernel execution was captured.
 - The result is recorded as a functional HIP Vision reader pass, **not** as a quantified Vision performance benchmark.
 
+### 5. GPU-path residency and registered expert-arena validation — PASS
+
+A further diagnostic run used the same Windows HIP 0.1.88 engine package and the corrected Vision HIP profile, with `STRATA_MANIFEST` enabled. The server reached `ready`; its engine log was `C:\\S2361\\strata-0.1.88-164320279.log`. The manifest was written to `C:\\S2361\\strata-native-head-manifest-164320279.json`.
+
+The run provides direct evidence for several important runtime paths:
+
+- **NativeHead output weight:** the manifest entry for `head / output.weight` was selected and reported `held in VRAM`. The output head therefore remained on the GPU; this test did not force it into mapped pinned host memory.
+- **Non-resident expert pages:** the engine log reported `pin by need: 80 ranges, 9.09 GiB pinned, 100.0 % of the non-resident experts (40 of 40 layers have a PCIe share)`. This confirms full registered/pinned coverage of the non-resident expert data selected by this policy.
+- **Registered Windows ranges:** the same log reported `80 ranges registered (20400 MiB)`; a separate line reported 2 MiB locked through the working-set minimum plus `VirtualLock`. These are the engine's range/arena accounting figures; the 20,400 MiB range total should not be interpreted as 20,400 MiB of distinct expert payload.
+- **Doorbell handshake:** `doorbell_init` first reported that the mapped host allocation for `x_f` failed with out-of-memory, then reported `registered Windows pages passed the running-kernel handshake`. The registered-pages path therefore passed the running-kernel handshake without replacing the native GPU execution path with CPU inference.
+- **GPU expert execution:** the log reported an expert cache of 4,557 slots occupying 8.87 GiB of VRAM, `R4 hit path ON - resident experts are computed on the GPU`, and the token graph's 4,557 resident experts were decided on the device.
+- **KV transfer memory:** the engine reported 1.29 GiB of K/V in pinned RAM.
+- **Vision GPU placement:** the engine reported `own tower ... loaded ... on the GPU` and a Vision warm-up using 907 MiB of GPU memory. The earlier end-to-end screenshot-recognition result with the explicitly selected HIP reader remains recorded in section 4.
+
+The engine log also reported `native embedding: cannot pin 272 MiB, kept in VRAM instead`, which is a successful VRAM-resident outcome rather than a host-memory fallback.
+
+Two observed generation requests in the 0.1.88 engine log reported **31.1 tokens/s** (1,201 generated tokens) and **30.4 tokens/s** (837 generated tokens). They are observational results from this workload, not controlled benchmark measurements.
+
+At one point the log reported only 447 MiB of GPU memory free at the start of a request; it also contained Strata's warning that Windows may move GPU memory to system RAM below 1,024 MiB. The observed decode requests still completed at the rates above, but this low headroom is a relevant limitation and should be considered in any later stability/performance comparison.
+
+This test confirms the specific native-head, expert-page registration, doorbell handshake, GPU expert-cache, KV-pinned-memory and Vision-GPU placement paths on this guest. It does not quantify per-process GPU utilization during the Vision request or establish performance across other devices/configurations.
+
 ## Scope and remaining work
 
 Validated on this guest and workload:
@@ -107,6 +129,10 @@ Validated on this guest and workload:
 - Server/Web UI request path
 - End-to-end image input with the package's CPU Vision reader
 - End-to-end image input with the package's HIP Vision reader selected and configured for `gfx1030`
+- NativeHead `output.weight` confirmed in VRAM by the runtime manifest
+- Full logged pin-by-need coverage of non-resident expert data using registered Windows pages
+- Successful doorbell running-kernel handshake through registered Windows pages
+- GPU-resident expert-cache execution, pinned-RAM KV streaming and Vision tower GPU placement
 - Corrected manual run-profile DLL search path using the package's declared `lib_dirs`
 
 Not covered by this test:
@@ -116,4 +142,4 @@ Not covered by this test:
 - Other model families, quantizations, geometries or GPU architectures
 - The Tauri Desktop App, Node host and packaged Strata Control lifecycle
 
-**Conclusion:** the registered-host-pages port applied to the Strata 0.2.36.1 source base compiled into a Windows HIP package and passed real Qwen4 text inference, CPU Vision and a functional HIP Vision image-input test in the Hyper-V GPU-PV guest described above. The HIP Vision test exposed and resolved a manual profile DLL search-path omission without rebuilding the engine or introducing a CPU fallback. The evidence supports this specific port and workload; broader compatibility and quantified Vision performance still require additional testing.
+**Conclusion:** the registered-host-pages port applied to the Strata 0.2.36.1 source base compiled into a Windows HIP package and passed real Qwen4 text inference, CPU Vision, a functional HIP Vision image-input test, NativeHead VRAM-residency verification, full logged pin-by-need coverage of non-resident expert data, and the registered-pages doorbell handshake in the Hyper-V GPU-PV guest described above. The HIP Vision test exposed and resolved a manual profile DLL search-path omission without rebuilding the engine or introducing a CPU fallback. The evidence supports these specific paths and this workload; broader compatibility, repeatable performance benchmarking and quantified per-process Vision utilization still require additional testing.
