@@ -5103,9 +5103,9 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
                         std::memcpy((char*) stage + (size_t) ((r - t) * row_bytes), embd_rows[p0 + r], (size_t) row_bytes);
                     e = m.up_ring.submit(m.emb + t * N, stage, (size_t) ((t1 - t) * row_bytes), m.cs);
                 } else {   // no pinned RAM: row by row from the caller's memory, each waited for
-                    m.up_ring.note_direct_fallback();
                     for (int64_t r = t; r < t1 && e == cudaSuccess; ++r)
                         e = core::PinnedRing::direct(m.emb + r * N, embd_rows[p0 + r], (size_t) row_bytes, m.cs);
+                    m.up_ring.note_direct_fallback(e != cudaSuccess);
                 }
                 if (e != cudaSuccess) {
                     err = "prefill: the image embedding upload failed";
