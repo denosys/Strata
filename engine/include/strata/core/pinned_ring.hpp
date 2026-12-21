@@ -39,7 +39,9 @@ public:
         void* stage = acquire(bytes);
         if (stage == nullptr) {
             if (trace_enabled()) ++sync_fallback_;
-            return direct(dst, src, bytes, s);
+            const cudaError_t e = direct(dst, src, bytes, s);
+            if (e != cudaSuccess && trace_enabled()) ++transfer_fail_;
+            return e;
         }
         std::memcpy(stage, src, bytes);
         return submit(dst, stage, bytes, s);
@@ -108,7 +110,12 @@ public:
     }
 
     // Called by acquire()/submit() call sites that use acquire() directly rather than h2d().
-    void note_direct_fallback() { if (trace_enabled()) ++sync_fallback_; }
+    void note_direct_fallback(bool failed = false) {
+        if (trace_enabled()) {
+            ++sync_fallback_;
+            if (failed) ++transfer_fail_;
+        }
+    }
 
     // the same copy without a pinned slot: from the caller's memory, the stream waited for
     static cudaError_t direct(void* dst, const void* src, size_t bytes, cudaStream_t s) {
