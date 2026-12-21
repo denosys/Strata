@@ -57,6 +57,17 @@ Observed startup and inference:
 
 The earlier DFlash2 startup failure `dflash2: mapped staging` did not recur in this test. The result is an end-to-end functional pass for this Qwen4/DFlash2 workload on this Windows HIP GPU-PV guest.
 
+
+## Additional live-session request — HTML/JS code generation
+
+After the 9,571-token DFlash2 request recorded above, a second small inference was performed in the same already-running Strata chat session with DFlash2 still enabled. The task was to generate an HTML/JavaScript platform game.
+
+- Reported result: **4,361 generated tokens at 67.8 tokens/s**.
+- Status: **PASS (user-reported real inference)** as additional evidence of DFlash2 remaining active for a different code-generation task in the same session.
+- This is an observational single-request result, not a controlled benchmark. Its speed should not be treated as a like-for-like comparison with the 9,571-token / 50.3 tok/s request.
+- The HTML/JS output was not independently inspected or executed in a browser here; this records model-side code generation only.
+
+
 ## Scope
 
 This test demonstrates that the guarded-host-buffer patch compiled into the Windows HIP package, passed the device self-test, and allowed DFlash2 Qwen4 inference to complete on the tested RX 6900 XT GPU-PV guest.
