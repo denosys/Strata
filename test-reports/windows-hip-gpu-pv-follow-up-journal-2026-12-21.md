@@ -167,3 +167,10 @@ The following line references were read from the current branch source after ope
 - The current call site(s) for `NativeHead::to_host()` still need to be identified before choosing the exact runtime trigger.
 
 No new runtime test was launched for either source path during this source-inspection step. Both remain **NOT YET EXERCISED**.
+
+
+### Call-site search status
+
+A first source search on the current branch checked `load_main.cpp`, `weights.cpp`, `session.cpp`, `native_dense.cpp`, `expert_cache.cpp`, `layer.cpp`, the Q4Lite main/serve/model files, and the HY4 GGUF engine/serve files for `Q4sExpertSource`, `pin_tier`, and related references. It found no caller for `pin_tier()` in those files; `expert_cache.cpp` has a Q4S-related `BlobPart` comment but no `pin_tier` invocation in the inspected text.
+
+This is **not** sufficient to conclude that the path is dead or unused: the full repository call graph has not yet been searched. The next code-inspection task is to locate all references to `Q4sExpertSource` / `pin_tier` across the full source tree and establish whether the tested Qwen4 profile can activate it. Do not invent a configuration switch or launch a speculative runtime test.
