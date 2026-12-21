@@ -266,3 +266,14 @@ NO_MATCH: C:\\S2361\\strata-0.1.88-164320279.log
 - **NativeHead:** no matching placement/spill evidence was found. The earlier manifest's `head / output.weight` held-in-VRAM result remains a PASS only for the VRAM-resident path; it does not establish execution of `NativeHead::to_host()`. **Outcome: NOT VERIFIED.**
 - The three log files were preserved. No package, profile, source, model, or existing log was changed. No rebuild or inference was performed.
 - **Next step:** preserve both paths as unverified. Any future test must use a separate profile/run and must first establish the exact activation conditions; do not modify or reuse the known-good DFlash2 profile merely to force these paths.
+
+
+## 10. Terminology correction — Q4S is a code path, not the tested model (2026-12-21)
+
+A clarification was required after the retrospective-log discussion: **`Q4sExpertSource` is the name of an internal Strata expert-source implementation, not the name of the model used in this test.** Do not refer to the tested model as a “Q4S model,” and do not propose substituting or downloading a different model on that basis.
+
+The recorded DFlash2 test configuration uses **Qwen4-35B-A3B, Q4_K_XL**, with the separate DFlash2 draft pack:
+`C:\\Users\\ZenAI\\Documents\\Strata\\dflash2\\qwen4-35b-a3b-dflash2.q4_0-selq4.pack`.
+The engine's `Q4sExpertSource::pin_tier()` is a conditional internal implementation whose applicability/activation must be established from the exact model metadata/layout and runtime selection. The `NO_MATCH` result in section 9 does not establish that this path applies to the recorded model, nor that it was selected, called, or failed.
+
+**Corrected next-step rule:** do not make Q4S the next test or ask for a different model. Keep the source path listed as an unresolved code-coverage item only; before considering it relevant to this established Qwen4-35B-A3B configuration, confirm applicability from the exact model metadata/layout already in use. No model substitution, new inference, build, or profile change is authorized by the prior log search.
