@@ -233,3 +233,16 @@ The candidate list is the nonresident tail of the profile plus, when prompt borr
 4. Only after these clarifications continue with `pinned_ring`, `shared_kv_pool`, and `conversation_state`.
 
 No runtime test, build, profile modification, or change to the known-good artifacts was performed during this investigation.
+
+## 8. Additional live-session inference — HTML/JS platform-game code generation (2026-12-21)
+
+**Evidence source:** user-reported result from the already-running Strata chat session; no new startup, rebuild, profile change, or separate benchmark was performed.
+
+- Runtime context: same Strata chat/server session with DFlash2 still enabled, following the previously recorded Qwen4-35B-A3B DFlash2 inference.
+- Task: a small code-generation request to produce an HTML/JavaScript platform game.
+- Reported generation result: **4,361 tokens at 67.8 tok/s**.
+- Outcome: **PASS (user-reported real inference)** for continued text/code generation with DFlash2 in the same live session.
+- Interpretation: this is additional evidence that DFlash2 remained operational for a different prompt/task after the earlier 9,571-token response. The observed 67.8 tok/s is a single reported request result, not a controlled benchmark and not directly comparable to the prior 50.3 tok/s without matching prompt/output and sampling conditions.
+- Scope limitation: the generated HTML/JS game was not independently inspected or executed in a browser during this exchange. This entry records model-side code generation, not browser/runtime validation of the game.
+- Existing build, ZIP, profile, logs, model files, and server session were not modified by this observation.
+
