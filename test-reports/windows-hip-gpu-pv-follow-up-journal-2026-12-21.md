@@ -620,3 +620,50 @@ The already-prepared isolated build from the 0.2.36.1 diagnostic branch remains 
 Any later v0.2.37 diagnostic run must be a separate source/build/package/profile. It must port both (1) the PinnedRing trace instrumentation to the updated prefill call sites and (2) the Windows HIP DFlash2 `host_alloc_guarded` wrapper, then verify the resulting source changes and package independently. No existing build, ZIP, profile, logs, model or known-good DFlash2 result is to be overwritten.
 
 **Current in-progress test status unchanged:** PinnedRing diagnostic build/runtime on 0.2.36.1 remains NOT YET EXERCISED until the actual build and runtime output are received.
+
+
+## 18. PinnedRing isolated build/package and device self-test — PASS (2026-12-21)
+
+**Environment:** `VM-Strata-Windows` (Windows 11 Enterprise 26H2, Hyper-V GPU-PV guest).
+
+### Source identity transferred from GitHub
+
+- Source archive: GitHub-generated ZIP for commit `bfb07e557b64bbb8224b259d11a640d832a837db`.
+- Downloaded ZIP SHA-256: `863172859E51D148D7C94918353FD28E4ED15E55500261F8E187D46246EF3288`.
+- Extracted source root: `C:\S2361\pinned-ring-trace-20261221\Strata`.
+- Git blob hash verification in the extracted source tree:
+  - `engine/include/strata/core/pinned_ring.hpp`: `80caf224421417c6815cbe255117c5c22804829c` — exact match.
+  - `engine/src/prefill/prefill.cpp`: `066180f05d9a2caea5cb56d52e6acef9b11e964e` — exact match.
+- Both hashes match the diagnostic blobs recorded in section 14.
+
+### Build
+
+- Result reported by the user: `Done: C:\S2361\pinned-ring-trace-20261221\Strata\dist-q4-lite-pinned-ring-trace-20261221\strata-windows-x64-hip.zip`.
+- Build script: `terminal\tools\hip\build_windows.bat`.
+- Isolated build directory: `C:\S2361\pinned-ring-trace-20261221\Strata\build-hip-win-q4-lite-pinned-ring-trace-20261221`.
+- Isolated distribution directory: `C:\S2361\pinned-ring-trace-20261221\Strata\dist-q4-lite-pinned-ring-trace-20261221`.
+- ZIP size: `141071482` bytes.
+- ZIP SHA-256: `78D81BD22D04E788927718DC632B70F16A1B8986168153B2522F148ACC99DB75`.
+- Build/package outcome: **PASS (reported completion; no build error output reported)**.
+- Build log path: `C:\S2361\pinned-ring-trace-20261221\Strata\build-hip-win-q4-lite-pinned-ring-trace-20261221.log`.
+
+### Extraction and device self-test
+
+- Extracted package: `C:\S2361\pinned-ring-trace-20261221\verify-package`.
+- User ran `strata-device.exe --selftest` from that directory.
+- Relevant actual output:
+  - `device 0: AMD Radeon RX 6900 XT`
+  - `HIP arch gfx1030 wave32 (compiled for gfx1030)`
+  - `HIP runtime ...\amdhip64_7.dll` loaded from the extracted package.
+  - Device memory plan reported `FITS`.
+  - Arena allocation: 0.062 GiB; two 1 MiB allocations succeeded.
+  - Required over-allocation was refused.
+  - Final line: `strata-device selftest OK`.
+- Device self-test outcome: **PASS** for the isolated Windows HIP `gfx1030` package on the Hyper-V GPU-PV guest.
+
+### Current scope and next action
+
+- This completes the isolated build/package and device-selftest gates; it does **not** yet prove that the engine runtime used PinnedRing pinned asynchronous H2D transfers.
+- PinnedRing runtime trace remains **NOT YET EXERCISED**.
+- Next: create a separate diagnostic profile by copying the known-good DFlash2 profile and changing only the engine executable path, engine log path, and isolated runtime/draft-cost directories as specified in section 14. Preserve the same Qwen4-35B-A3B Q4_K_XL model, separate DFlash2 pack, CPU Vision selection, context and DFlash2 settings. Start the engine with `STRATA_PINNED_RING_TRACE=1`, do not set `STRATA_TEST_PAGEABLE`, send one short ordinary text request, then stop cleanly with Ctrl+C to emit the PinnedRing summary.
+- No known-good DFlash2 build, ZIP, profile, logs, model or draft pack was modified.
