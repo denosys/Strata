@@ -204,10 +204,11 @@ The candidate list is the nonresident tail of the profile plus, when prompt borr
 - Existing profile: `C:\\S2361\\strata-qwen4-dflash2-guarded-164320279.json`.
 - Existing wrapper/server console log: `C:\\S2361\\strata-dflash2-guarded-164320279.log`.
 - Profile's configured engine log: `C:\\S2361\\strata-0.1.88-dflash2-guarded-164320279.log`.
-- No raw log lines for `Q4S experts mapped` or `Q4S page-locked tier` were included in the report/chat evidence at the time of this update. Do not mark the path PASS or FAIL until the existing logs have been inspected.
-- Next action: a read-only, narrowly filtered search of those two existing logs for `Q4S experts mapped`, `Q4S page-locked tier`, and the NativeHead placement/spill messages. This is evidence recovery, not a new inference test. Preserve both logs.
+- Retrospective read-only search was completed on 2026-12-21 against all three existing logs listed below, looking for the Q4S mapping/tier messages and the NativeHead placement/spill messages. Each file returned `NO_MATCH`; exact result is recorded in section 9.
+- No new inference, build, profile change, or log modification was made. The absence of matching lines means the existing logs do not establish whether the Q4S route was selected or whether `pin_tier()` ran/succeeded. It is not evidence of an allocation failure.
+- Next action: do not infer PASS, FAIL, or definite non-selection from this log search. Keep this path **NOT VERIFIED**; only design a separate controlled test after the Q4S source-selection predicates and an appropriate profile can be established without altering the known-good DFlash2 artifacts.
 
-**Status:** `Q4sExpertSource::pin_tier` caller and predicates **LOCATED**; runtime outcome for the successful DFlash2 run **NOT YET VERIFIED** pending log inspection. Do not launch another Q4S test until this evidence check is complete.
+**Status:** `Q4sExpertSource::pin_tier` caller and predicates **LOCATED**; retrospective runtime evidence **NO_MATCH / NOT VERIFIED**.
 
 ### 7B. NativeHead `to_host()`: runtime caller and trigger found
 
@@ -223,7 +224,7 @@ The candidate list is the nonresident tail of the profile plus, when prompt borr
 - The base runtime manifest reported `head / output.weight` as `held in VRAM`. This is a PASS for the VRAM-resident path only; it is not evidence that `to_host()` or the forced load-time host path ran.
 - The DFlash2 report does not include raw placement lines for its own run.
 
-**Status:** exact `to_host()` call sites and single-GPU activation conditions **LOCATED**; mapped-host runtime branch **NOT YET EXERCISED**. The next test must be designed only after reviewing the existing logs and assessing a controlled trigger that does not alter the known-good DFlash2 profile.
+**Status:** exact `to_host()` call sites and single-GPU activation conditions **LOCATED**; mapped-host runtime branch **NOT VERIFIED**. The read-only search of all three prior logs returned `NO_MATCH` for the NativeHead placement/spill search terms (section 9). This does not establish that the call was never reached; it means these logs provide no runtime evidence for it. Any controlled trigger must remain separate from the known-good DFlash2 profile.
 
 ### 7C. Scope and sequencing correction
 
@@ -246,3 +247,22 @@ No runtime test, build, profile modification, or change to the known-good artifa
 - Scope limitation: the generated HTML/JS game was not independently inspected or executed in a browser during this exchange. This entry records model-side code generation, not browser/runtime validation of the game.
 - Existing build, ZIP, profile, logs, model files, and server session were not modified by this observation.
 
+
+
+## 9. Retrospective search of existing runtime logs — no matching evidence (2026-12-21)
+
+**Purpose:** recover existing evidence only; no new model run or inference was started.
+
+A read-only filtered search was run against the three existing log files for the Q4S source-mapping/page-locked-tier messages and NativeHead placement/spill messages. All three files returned `NO_MATCH`:
+
+```text
+NO_MATCH: C:\\S2361\\strata-dflash2-guarded-164320279.log
+NO_MATCH: C:\\S2361\\strata-0.1.88-dflash2-guarded-164320279.log
+NO_MATCH: C:\\S2361\\strata-0.1.88-164320279.log
+```
+
+**Interpretation**
+- **Q4S:** neither `Q4S experts mapped` nor `Q4S page-locked tier` was found in the searched logs. The logs do not prove that the Q4S source was selected, that `pin_tier()` was called, or that its mapped-host allocation succeeded. They also do not prove an allocation failure or definite non-selection. **Outcome: NOT VERIFIED; no PASS/FAIL assignment.**
+- **NativeHead:** no matching placement/spill evidence was found. The earlier manifest's `head / output.weight` held-in-VRAM result remains a PASS only for the VRAM-resident path; it does not establish execution of `NativeHead::to_host()`. **Outcome: NOT VERIFIED.**
+- The three log files were preserved. No package, profile, source, model, or existing log was changed. No rebuild or inference was performed.
+- **Next step:** preserve both paths as unverified. Any future test must use a separate profile/run and must first establish the exact activation conditions; do not modify or reuse the known-good DFlash2 profile merely to force these paths.
