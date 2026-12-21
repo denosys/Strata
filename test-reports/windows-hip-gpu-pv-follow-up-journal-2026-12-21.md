@@ -578,3 +578,25 @@ SHA256          863172859E51D148D7C94918353FD28E4ED15E55500261F8E187D46246EF3288
 
 No extraction, build, package, profile modification, or runtime test has been performed yet. The known-good DFlash2 artifacts remain untouched. Next step: inspect the archive listing in Downloads, confirm its top-level directory, then extract into the dedicated isolated path from section 14 and verify the source identities before compiling.
 
+
+
+### 16.1 Downloaded archive listing inspected (2026-12-21)
+
+**Environment:** `VM-Strata-Windows`, PowerShell; archive in the VM user's Downloads folder.
+
+The user inspected the first entries with `tar -tf ... | Select-Object -First 8`. The output began:
+
+```text
+Strata-bfb07e557b64bbb8224b259d11a640d832a837db/
+Strata-bfb07e557b64bbb8224b259d11a640d832a837db/.gitattributes
+Strata-bfb07e557b64bbb8224b259d11a640d832a837db/.github/
+Strata-bfb07e557b64bbb8224b259d11a640d832a837db/.github/CONTRIBUTING.md
+Strata-bfb07e557b64bbb8224b259d11a640d832a837db/.github/FUNDING.yml
+Strata-bfb07e557b64bbb8224b259d11a640d832a837db/.github/ISSUE_TEMPLATE/
+Strata-bfb07e557b64bbb8224b259d11a640d832a837db/.github/ISSUE_TEMPLATE/amd_split_report.yml
+Strata-bfb07e557b64bbb8224b259d11a640d832a837db/.github/ISSUE_TEMPLATE/benchmark.yml
+```
+
+This confirms that the downloaded ZIP is readable and has the expected single top-level GitHub archive directory. It does not yet verify individual source-file contents against their Git blob identities.
+
+**Disposition:** archive structure check PASS. Source identity remains NOT YET VERIFIED. Next step is extraction into a fresh isolated directory, with a guard against overwriting an existing path, followed by exact Git blob-hash checks for the two PinnedRing-instrumented source files before building.
