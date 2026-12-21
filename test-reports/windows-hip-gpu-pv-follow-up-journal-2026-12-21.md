@@ -520,3 +520,16 @@ The user executed `git fetch origin`; it completed successfully and fetched the 
 ```
 
 The fetch also updated the currently checked-out branch's remote-tracking ref and `origin/main`, and discovered the listed reference/test branches. No local branch switch or source transfer has yet been performed. Next, inspect whether a local branch named `test/dflash2-guarded-host-buffers-0.2.36.1` already exists; then switch/create the tracking branch without overwriting local work.
+
+
+### 15.2 Codespaces branch availability check (2026-12-21)
+
+**Environment:** GitHub Codespaces online, terminal at `/workspaces/Strata`.
+
+The user executed:
+
+```text
+git branch --list test/dflash2-guarded-host-buffers-0.2.36.1
+```
+
+The command returned no output. This means the target branch is not currently checked out as a local working branch inside this Codespace; the preceding `git fetch origin` confirmed that its remote-tracking ref `origin/test/dflash2-guarded-host-buffers-0.2.36.1` exists. No Windows VM or separate physical-PC Git environment is involved. Next action: create/switch the Codespace working branch to track that fetched origin branch with `git switch --track origin/test/dflash2-guarded-host-buffers-0.2.36.1`, then verify branch and HEAD in Codespaces.
