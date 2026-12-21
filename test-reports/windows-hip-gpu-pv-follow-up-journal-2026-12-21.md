@@ -154,8 +154,8 @@ The following line references were read from the current branch source after ope
 - `engine/src/core/expert_source.cpp:7938`: direct `cudaHostAlloc(&host, total, cudaHostAllocMapped | cudaHostAllocPortable)`.
 - `engine/include/strata/core/expert_source.hpp:1543`: declaration of `pin_tier(...)`.
 - The failure branch returns zero with a `cudaHostAlloc of ... MiB failed` message.
-- The current caller / run-profile activation point has **not yet been located**. The previously passing 80-range `ArenaExpertSource` pin-by-need result must not be used as evidence that this Q4S tier was activated.
-- Next action: locate the caller and its policy/config input before making a runtime profile.
+- The runtime caller was subsequently located in `engine/src/program/generate.cpp:12073`; its exact activation predicates and logging are recorded in section 7 below. The previously passing 80-range `ArenaExpertSource` pin-by-need result must not be used as evidence that this distinct Q4S tier was activated.
+- Next action: inspect the already-existing DFlash2 run logs for the Q4S activation and tier result before considering a new test.
 
 ### NativeHead
 
@@ -164,13 +164,82 @@ The following line references were read from the current branch source after ope
 - `engine/src/core/native_head.cpp:158`: `NativeHead::load` sets `ask_host` whenever `STRATA_HEAD_HOST` is present.
 - `engine/src/core/native_head.cpp:257`: `NativeHead::load` has a separate mapped/portable host allocation when `STRATA_HEAD_HOST` forces host placement. This is a distinct load-time path and must not be reported as a test of the exact `to_host()` call at line 336 unless the call chain is shown to reach it.
 - `engine/src/core/native_head.cpp:603`: NativeEmbed has a separate mapped allocation; the previous runtime log already recorded `native embedding: cannot pin 272 MiB, kept in VRAM instead`, i.e. its VRAM fallback worked. This does not close the NativeHead `to_host()` item.
-- The current call site(s) for `NativeHead::to_host()` still need to be identified before choosing the exact runtime trigger.
+- Runtime call sites were subsequently located in `engine/src/program/generate.cpp:11331` (single-GPU no-cache fallback) and `:12189` (layer-split spill fallback); exact predicates are recorded in section 7 below.
 
-No new runtime test was launched for either source path during this source-inspection step. Both remain **NOT YET EXERCISED**.
+No new runtime test was launched during this source-inspection step. `Q4sExpertSource::pin_tier` remains **NOT YET VERIFIED** until the prior DFlash2 run log is checked; the NativeHead `to_host()` mapped-host path remains **NOT YET EXERCISED** (the earlier manifest established the separate VRAM-resident outcome).
 
 
 ### Call-site search status
 
-A first source search on the current branch checked `load_main.cpp`, `weights.cpp`, `session.cpp`, `native_dense.cpp`, `expert_cache.cpp`, `layer.cpp`, the Q4Lite main/serve/model files, and the HY4 GGUF engine/serve files for `Q4sExpertSource`, `pin_tier`, and related references. It found no caller for `pin_tier()` in those files; `expert_cache.cpp` has a Q4S-related `BlobPart` comment but no `pin_tier` invocation in the inspected text.
+A first source search checked `load_main.cpp`, `weights.cpp`, `session.cpp`, `native_dense.cpp`, `expert_cache.cpp`, `layer.cpp`, Q4Lite main/serve/model files, and HY4 GGUF engine/serve files. That search omitted `engine/src/program/generate.cpp`, where the runtime call was subsequently found. It therefore did not establish that the call-site was absent. The relevant caller is documented in section 7 below. Do not infer activation from the fact that Q4S support is compiled into the binary.
 
-This is **not** sufficient to conclude that the path is dead or unused: the full repository call graph has not yet been searched. The next code-inspection task is to locate all references to `Q4sExpertSource` / `pin_tier` across the full source tree and establish whether the tested Qwen4 profile can activate it. Do not invent a configuration switch or launch a speculative runtime test.
+
+## 7. Full runtime-call-site trace (2026-12-21; branch head `0b7eb3276925627581c6f5c2d07351b664da6dce`)
+
+This section corrects the earlier partial call-site search. Source files were fetched from the working branch itself, not inferred from the repository default branch.
+
+### 7A. Q4S `pin_tier()`: caller found; check prior run evidence before repeating
+
+**Source references**
+- `engine/src/core/expert_source.cpp:6485`: `read_q4s_strata_path()` reads GGUF metadata key `qwen4exp.strata_experts`; a relative path is resolved against the GGUF's parent directory.
+- `engine/src/core/expert_source.cpp:6578`: `check_experts_gguf()` validates the Q4S metadata/layout relation.
+- `engine/src/core/expert_source.cpp:7910`: `Q4sExpertSource::pin_tier()`.
+- `engine/src/core/expert_source.cpp:7938`: the mapped/portable `cudaHostAlloc` whose behavior is the target of this coverage item.
+- `engine/include/strata/core/expert_source.hpp:1543`: public declaration.
+- **Actual runtime call:** `engine/src/program/generate.cpp:12073`, `got = q4s_src.pin_tier(rest, budget, terr)`.
+
+**How the source becomes Q4S**
+- In `engine/src/program/generate.cpp:10436-10530`, when `expert_layout().sk` is true the engine reads `qwen4exp.strata_experts`, opens the referenced `.strata` file, assigns `srcp = &q4s_src`, and logs `Q4S experts mapped from ...`.
+- A Qwen4 model name alone does not prove that this branch is selected. Runtime evidence must show the Q4S mapping message (or establish the native GGUF metadata and `sk` layout from the exact profile/model).
+
+**Exact call predicates**
+At `engine/src/program/generate.cpp:12010-12020` and following:
+1. `srcp == &q4s_src`
+2. `!per_layer`
+3. `!multi_gpu`
+4. `stages.empty()`
+5. `o.serve`
+6. `STRATA_Q4S_PCIE_TIER` is not exactly `0` (default is ON)
+7. `want < profile.size() || !o.no_prefill_borrow`
+8. The computed RAM `budget` must be greater than zero.
+
+The candidate list is the nonresident tail of the profile plus, when prompt borrowing is enabled and `STRATA_Q4S_TIER_LENT` is not `0`, selected cold experts borrowed by the prompt path. The default keep-free amount is `max(3 GiB, 10% of the memory limit)`; `STRATA_Q4S_PCIE_TIER_KEEP_MIB` and `STRATA_Q4S_PCIE_TIER_MIB` can alter the reserve/cap. These variables must not be changed for the retrospective log check.
+
+**Failure/success semantics**
+- `pin_tier()` issues a single mapped/portable host allocation sized from the chosen blob set. On allocation failure it returns zero with a `cudaHostAlloc ... failed` error; the caller can retry with a 75%-sized budget (up to three retries), then logs the tier as off and keeps CPU-pool reads for misses. This is not a process-fatal branch.
+- On success, the caller logs `Q4S page-locked tier: ... experts ...` and the amount of RAM pinned; subsequent messages describe the PCIe share.
+- Therefore merely seeing server READY or successful Qwen4 generation does not establish that `pin_tier()` succeeded. Conversely, seeing the Q4S tier success line in the existing run log is direct evidence that this path ran.
+
+**Retrospective check of the already completed DFlash2 run**
+- Existing profile: `C:\\S2361\\strata-qwen4-dflash2-guarded-164320279.json`.
+- Existing wrapper/server console log: `C:\\S2361\\strata-dflash2-guarded-164320279.log`.
+- Profile's configured engine log: `C:\\S2361\\strata-0.1.88-dflash2-guarded-164320279.log`.
+- No raw log lines for `Q4S experts mapped` or `Q4S page-locked tier` were included in the report/chat evidence at the time of this update. Do not mark the path PASS or FAIL until the existing logs have been inspected.
+- Next action: a read-only, narrowly filtered search of those two existing logs for `Q4S experts mapped`, `Q4S page-locked tier`, and the NativeHead placement/spill messages. This is evidence recovery, not a new inference test. Preserve both logs.
+
+**Status:** `Q4sExpertSource::pin_tier` caller and predicates **LOCATED**; runtime outcome for the successful DFlash2 run **NOT YET VERIFIED** pending log inspection. Do not launch another Q4S test until this evidence check is complete.
+
+### 7B. NativeHead `to_host()`: runtime caller and trigger found
+
+**Source references**
+- `engine/src/core/native_head.cpp:158`: `STRATA_HEAD_HOST` causes `NativeHead::load()` to request host placement from the outset.
+- `engine/src/core/native_head.cpp:257`: separate load-time mapped/portable host allocation after the request or a VRAM allocation fallback. This is not the `to_host()` method at line 336.
+- `engine/src/core/native_head.cpp:330-350`: `NativeHead::to_host()`; mapped/portable `cudaHostAlloc` at line 336. On failure it returns false with `native head: no pinned host memory for the head`.
+- **Single-GPU runtime caller:** `engine/src/program/generate.cpp:11331`. It attempts `native_head.to_host()` only when `o.expert_cache == 0`, the head is loaded and not already on host, no explicit VRAM reserve was given, not multi-GPU, no split stages, the two spill-disable environment variables are absent, and the discrete-GPU spill policy allows it. This is a late fallback when the planned expert cache has zero slots, not the normal placement path.
+- **Layer-split caller:** `engine/src/program/generate.cpp:12189`; it is a separate last-stage spill path when the stage's room is below the working-cache threshold and spill is allowed. It is not expected in the current single-GPU, no-stages setup.
+- A separate initial load-time host allocation in `NativeHead::load()` must not be conflated with `NativeHead::to_host()`.
+
+**Prior evidence**
+- The base runtime manifest reported `head / output.weight` as `held in VRAM`. This is a PASS for the VRAM-resident path only; it is not evidence that `to_host()` or the forced load-time host path ran.
+- The DFlash2 report does not include raw placement lines for its own run.
+
+**Status:** exact `to_host()` call sites and single-GPU activation conditions **LOCATED**; mapped-host runtime branch **NOT YET EXERCISED**. The next test must be designed only after reviewing the existing logs and assessing a controlled trigger that does not alter the known-good DFlash2 profile.
+
+### 7C. Scope and sequencing correction
+
+1. First recover Q4S/NativeHead evidence from the already existing DFlash2 and base-run logs; do not rebuild or rerun anything for that purpose.
+2. If Q4S logs prove a positive `pin_tier()` allocation, update its status to PASS for that exact run/configuration; if they show it was not selected or was off, keep it open and design an isolated test from the predicates above.
+3. Then address NativeHead `to_host()` as a separate fallback path; do not confuse it with initial host placement or the already-passing VRAM placement.
+4. Only after these clarifications continue with `pinned_ring`, `shared_kv_pool`, and `conversation_state`.
+
+No runtime test, build, profile modification, or change to the known-good artifacts was performed during this investigation.
