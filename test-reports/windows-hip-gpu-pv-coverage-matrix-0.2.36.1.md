@@ -35,8 +35,8 @@ The following list was explicitly recorded on 2026-12-20 in upstream issue #1008
 
 | Path | Current status | Important distinction |
 |---|---|---|
-| `expert_source.cpp:7938` | NOT YET EXERCISED | The tested non-resident expert pin-by-need path does not prove this separate hard-OOM allocation branch. |
-| `native_head.cpp:336` | NOT YET EXERCISED | NativeHead `output.weight` was verified resident in VRAM; this does not exercise its separate hard-OOM allocation branch. |
+| `Q4sExpertSource::pin_tier()` (`expert_source.cpp:7938`; caller `program/generate.cpp:12073`) | NOT YET VERIFIED | Runtime caller is located. It is conditional on the Q4S metadata/layout route and serve/single-GPU/prefill-tier predicates; first inspect the existing DFlash2 logs before repeating anything. Allocation failure is handled by retries/off, not a process-fatal abort. |
+| `NativeHead::to_host()` (`native_head.cpp:336`; callers `program/generate.cpp:11331`, `:12189`) | NOT YET EXERCISED | The single-GPU caller is a late fallback when the expert cache has zero slots; the earlier manifest proves only the separate VRAM-resident path. |
 | `pinned_ring` | NOT YET EXERCISED | No GPU-PV runtime test recorded. |
 | `shared_kv_pool` | NOT YET EXERCISED | No GPU-PV runtime test recorded. |
 | `conversation_state` | NOT YET EXERCISED | No GPU-PV runtime test recorded. |
@@ -57,11 +57,12 @@ The two runtime reports describe a single Windows 11 Hyper-V GPU-PV guest with a
 
 ## Suggested verification order
 
-1. Exercise the `expert_source.cpp:7938` hard-OOM path.
-2. Exercise the `native_head.cpp:336` hard-OOM path, while distinguishing it from the already-tested VRAM-resident NativeHead output.
-3. Exercise `pinned_ring`.
-4. Exercise `shared_kv_pool`.
-5. Exercise `conversation_state`.
+1. Recover evidence from the existing DFlash2/base logs for Q4S mapping and `Q4sExpertSource::pin_tier()` before launching any new test.
+2. If the prior run did not exercise a successful Q4S tier, create an isolated test using the source predicates documented in the follow-up journal.
+3. Exercise the separate `NativeHead::to_host()` fallback at `native_head.cpp:336`, without conflating it with the passing VRAM-resident output head.
+4. Exercise `pinned_ring`.
+5. Exercise `shared_kv_pool`.
+6. Exercise `conversation_state`.
 6. After the individual paths are covered, test at least one additional model family or configuration to assess how much of the result generalizes beyond Qwen4.
 7. Test the Tauri Desktop App / Node host / packaged Control lifecycle separately from the already-tested Python server path.
 
