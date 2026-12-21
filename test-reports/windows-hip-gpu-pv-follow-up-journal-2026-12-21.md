@@ -228,12 +228,17 @@ The candidate list is the nonresident tail of the profile plus, when prompt borr
 
 ### 7C. Scope and sequencing correction
 
-1. First recover Q4S/NativeHead evidence from the already existing DFlash2 and base-run logs; do not rebuild or rerun anything for that purpose.
-2. If Q4S logs prove a positive `pin_tier()` allocation, update its status to PASS for that exact run/configuration; if they show it was not selected or was off, keep it open and design an isolated test from the predicates above.
-3. Then address NativeHead `to_host()` as a separate fallback path; do not confuse it with initial host placement or the already-passing VRAM placement.
-4. Only after these clarifications continue with `pinned_ring`, `shared_kv_pool`, and `conversation_state`.
+The retrospective Q4S/NativeHead log search is complete and yielded NO_MATCH (section 9). Do not repeat that search, do not infer allocation failure, and do not let those unresolved paths block the more relevant PinnedRing diagnostic.
 
-No runtime test, build, profile modification, or change to the known-good artifacts was performed during this investigation.
+Current execution order:
+
+1. **PinnedRing is next.** Its main single-GPU QLite prefill call sites are present in the ordinary prompt path, and opt-in instrumentation has been committed. Follow the isolated build/runtime plan in section 14 using the same Qwen4-35B-A3B Q4_K_XL plus separate DFlash2 configuration. Require a positive `h2d_pinned` count to establish successful pinned asynchronous H2D use. Keep all validated artifacts untouched.
+2. Keep Q4S `pin_tier()` **NOT VERIFIED**. First establish whether its metadata/layout predicates apply to the exact model/configuration; do not substitute a different model and do not treat Q4S as a model name.
+3. Keep NativeHead `to_host()` **NOT VERIFIED**. Address this separate fallback only after PinnedRing, with its own isolated trigger/profile; do not conflate it with the passing VRAM-resident output-head path.
+4. Defer `shared_kv_pool` until the actual serving profile is intentionally configured with batch >= 2 and all remaining call predicates are satisfied.
+5. Defer `conversation_state` until the profile and a request are shown to reach a real checkpoint event.
+
+No runtime test, build, profile modification, or change to the known-good artifacts was performed during the source-inspection and documentation-planning steps recorded above.
 
 ## 8. Additional live-session inference — HTML/JS platform-game code generation (2026-12-21)
 
