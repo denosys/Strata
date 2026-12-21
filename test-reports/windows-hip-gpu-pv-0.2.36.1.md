@@ -1,7 +1,7 @@
 # Windows HIP / Hyper-V GPU-PV test — Strata 0.2.36.1
 
 **Test date:** 2026-12-21  
-**Result:** PASS for the tested Qwen4 text-inference path and CPU Vision path.
+**Result:** PASS for the tested Qwen4 text-inference path, CPU Vision path and functional HIP Vision reader path. GPU utilization for the HIP Vision request was not independently quantified.
 
 This report records a real-hardware test of the Windows HIP registered-host-pages port on a Hyper-V GPU-PV guest. It is a single-system functional validation, not a general compatibility claim or a multi-run performance benchmark.
 
@@ -61,9 +61,41 @@ The engine reached the server's `ready` state and generated a 2,000-token respon
 
 ### 3. Vision image-input path — PASS (CPU reader)
 
-The diagnostic configuration used the new package's own `strata-vision.exe` and retained `vision.gpu = false`. An image/screenshot was submitted through the Web UI; Qwen4 successfully read and recognized all text visible in that image.
+The initial diagnostic configuration used the package's `strata-vision.exe` and `vision.gpu = false`. An image/screenshot was submitted through the Web UI; Qwen4 successfully read and recognized the text visible in that image.
 
-This verifies the integrated image-input path with the new package's CPU Vision reader and the HIP text engine. It does **not** validate the separate `strata-vision-hip.exe` GPU Vision executable, which was present in the package but was not selected in this test.
+This verifies the integrated image-input path with the package's CPU Vision reader and the HIP text engine. It does **not** by itself validate GPU Vision.
+
+### 4. Vision HIP image-input path — PASS (functional test)
+
+A separate diagnostic configuration selected the package's GPU reader explicitly:
+
+- `vision.gpu = true`
+- `vision.exe = C:\\S2361\\verify-164320279\\strata-vision-hip.exe`
+- `vision.cpu_exe` was not configured (no explicit CPU-reader fallback was supplied in this test).
+- The package's `BUILD.json` identified `vision: gpu`, `vision_gpu: strata-vision-hip.exe`, `vision_archs: [gfx1030]`, and `lib_dirs: [rocm/bin]`.
+
+#### DLL search-path issue and correction
+
+The first HIP Vision attempt failed before model loading with Windows exit code `0xC0000135` (a required DLL could not be found). The executable and the ROCm DLLs were present in the package, including the runtime/libraries in the package root and `rocm\\bin`.
+
+Inspection of the run configuration showed that `lib_dirs` was empty. A new diagnostic profile was created, leaving the previous profiles untouched, and configured with both package library directories:
+
+- `C:\\S2361\\verify-164320279`
+- `C:\\S2361\\verify-164320279\\rocm\\bin`
+
+With this corrected `lib_dirs` setting, the server printed `loading the vision encoder ...` and proceeded to load the model without the previous `0xC0000135` failure or the text-only fallback warning.
+
+The same screenshot used in the CPU Vision test was then submitted through the Web UI. Qwen4 successfully recognized its text again with the HIP Vision reader selected.
+
+This is a functional end-to-end pass for the configured HIP Vision reader on this `gfx1030` GPU-PV guest. It also identifies a package/configuration environment issue: the manual run profile needed the package's library directories on the child-process DLL search path. The correction was made in a separate diagnostic JSON profile; no engine rebuild or source patch was needed for this DLL-path issue.
+
+#### GPU-utilization measurement limitation
+
+An attempt was made to inspect Windows `GPU Engine` performance counters in the guest during the Vision test. The guest exposed many engine instances, but the available output did not provide a reliable, usable per-process Compute utilization measurement for the Vision request. Therefore:
+
+- The test confirms that the explicitly selected `strata-vision-hip.exe` started and successfully processed a real image.
+- No numerical GPU utilization percentage, Vision latency benchmark, or independent trace of kernel execution was captured.
+- The result is recorded as a functional HIP Vision reader pass, **not** as a quantified Vision performance benchmark.
 
 ## Scope and remaining work
 
@@ -74,12 +106,14 @@ Validated on this guest and workload:
 - Qwen4-35B-A3B text inference using the registered-host-pages port
 - Server/Web UI request path
 - End-to-end image input with the package's CPU Vision reader
+- End-to-end image input with the package's HIP Vision reader selected and configured for `gfx1030`
+- Corrected manual run-profile DLL search path using the package's declared `lib_dirs`
 
 Not covered by this test:
 
-- GPU Vision via `strata-vision-hip.exe`
+- Repeated controlled performance measurements for Vision HIP
+- Independent per-process GPU utilization or kernel trace during Vision HIP inference
 - Other model families, quantizations, geometries or GPU architectures
-- Repeated controlled performance measurements
 - The Tauri Desktop App, Node host and packaged Strata Control lifecycle
 
-**Conclusion:** the registered-host-pages port applied to the Strata 0.2.36.1 source base compiled into a Windows HIP package and passed real inference and CPU Vision functional tests in the Hyper-V GPU-PV guest described above. The evidence supports this specific port and workload; broader compatibility still requires additional testing.
+**Conclusion:** the registered-host-pages port applied to the Strata 0.2.36.1 source base compiled into a Windows HIP package and passed real Qwen4 text inference, CPU Vision and a functional HIP Vision image-input test in the Hyper-V GPU-PV guest described above. The HIP Vision test exposed and resolved a manual profile DLL search-path omission without rebuilding the engine or introducing a CPU fallback. The evidence supports this specific port and workload; broader compatibility and quantified Vision performance still require additional testing.
