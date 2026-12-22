@@ -1027,10 +1027,16 @@ bool SessionLoopScratch::init(size_t parts_bytes_in, std::string& err) {
     }
     parts_bytes = parts_bytes_in;
     // MAPPED as well as pinned: the token graph's handoff kernel reads it through its device pointer.
-    if (strata::core::host_alloc_guarded((void**) &y_miss, parts_bytes, cudaHostAllocMapped | cudaHostAllocPortable) != cudaSuccess) {
-        err = "SessionLoopScratch: cudaHostAlloc for the pool's staging failed";
+    void* memory = nullptr;
+    const auto status = strata::core::host_alloc_guarded(&memory, parts_bytes, cudaHostAllocMapped | cudaHostAllocPortable);
+    if (status != cudaSuccess || !memory) {
+        err = status == cudaSuccess
+                  ? "SessionLoopScratch: cudaHostAlloc for the pool's staging returned null"
+                  : std::string("SessionLoopScratch: cudaHostAlloc for the pool's staging failed: ") + cudaGetErrorString(status);
+        parts_bytes = 0;
         return false;
     }
+    y_miss = static_cast<float*>(memory);
     std::memset(y_miss, 0, parts_bytes);
     if (cudaEventCreate(&probe) != cudaSuccess) {
         err = "SessionLoopScratch: cudaEventCreate failed";
@@ -1070,7 +1076,10 @@ void SessionLoopScratch::free() {
         pinned_core = {};
     }
     if (probe != nullptr) { cudaEventDestroy(probe); probe = nullptr; }
-    if (y_miss != nullptr) { cudaFreeHost(y_miss); y_miss = nullptr; }
+    if (y_miss != nullptr) {
+        strata::core::host_free_guarded(y_miss);
+        y_miss = nullptr;
+    }
     parts_bytes = 0;
 }
 
