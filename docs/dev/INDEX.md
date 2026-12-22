@@ -3,7 +3,7 @@
 Protocol: GIT-WORKFLOW C2.5 r5 (to be materialized as GIT-WORKFLOW.md in WS-B).
 This file is the official registry. External resilience copy: external local archive
 (identity verified by SHA256 at every synchronization).
-Last update: 2026-12-22 — WS-A step A.9 (controlled registry sync with A.1–A.8 results).
+Last update: 2026-12-22 — WS-A A.10 (Phase B results recorded; controlled registry sync).
 
 ## Rules for this registry
 
@@ -24,7 +24,7 @@ Last update: 2026-12-22 — WS-A step A.9 (controlled registry sync with A.1–A
 
 ### registered-host-pages (v0.2.37)
 
-- Status: saved and archived (A.1–A.8 complete; A.9 = this registry update) — integration deferred (Phase B/C, requires separate authorization).
+- Status: saved, archived and Phase-B-verified (partial coverage) — integration deferred (Phase C requires separate authorization).
 - Branch: `cline/registered-host-pages-v0.2.37` (kept as-is, not renamed).
 - BASE (immutable, registered once): `7c98495a367b22cd968bb46f0a474058dbaf377b`
 - HEAD final: 4ce97d91dcdf041a5808c4ca8b19b5098e617969 (safeguard commit A.6; single parent = BASE;
@@ -61,7 +61,12 @@ Last update: 2026-12-22 — WS-A step A.9 (controlled registry sync with A.1–A
     verifications: `git apply --stat` = 13 files, 566(+)/30(-), matches the commit;
     `git apply --check --reverse` on the clean activity working tree = exit 0 (E3 passed for the
     aggregated patch, unlike the Desktop patch whose new-file section uses --no-index headers).
-- Build: not executed. Test: not executed. (Saving and verification are distinct: state recorded explicitly.)
+- Build/test (Phase B, executed 2026-12-22 21:27 local): `python tools/check` — **1 passed / 1 failed / 12 not run (of 14), overall exit code 1**.
+  - cmake-cpu: PASSED (272 tests, 0 failed, 5 skipped, 630 s).
+  - docs: FAILED — sub-checks "capability table" and "bench results index" (exit 1); their inputs are documentation data files, UNRELATED to this activity's 13 files (verified by source inspection). 5 docs sub-checks passed, including "settings register" (validates this activity's terminal/data/settings-register.json change) and "links".
+  - 12 steps NOT RUN on this machine for missing tooling (pytest, torch, Node.js/npm, CUDA/HIP toolkits, macOS-only Metal): py-tests, py-serve, py-tools, py-optional, snapshot, app-gate, host-typecheck, host-test, host-build, cuda-compile, hip-compile, cmake-metal. Consequence: compilation coverage for this activity's engine changes (HIP/CUDA paths) is NOT locally verified — CI/backend machine required (AGENTS.md rule). Recorded as "not run", never as "passed".
+  - Full output archived in the local build-log folder under dated names check-20261222-212729.log/.json.
+  - Note: saving and verification remain distinct; this activity's content integrity is proven by the archived patch SHA256 values and the apply checks above, not by Phase B.
 - Open issues: none.
 
 ## Known working-tree exceptions
@@ -87,17 +92,21 @@ Last update: 2026-12-22 — WS-A step A.9 (controlled registry sync with A.1–A
 
 ## Workstreams (sequence: WS-A → WS-D → WS-B → WS-C)
 
-- WS-A (safeguard 13 files): A.1–A.8 complete (Control 0; state census; archive initialization;
-  `rel/v0.2.37` created; selective staging; safeguard commit 4ce97d91d; patches archived and
-  verified; final non-interference checks). Next: Phase B (build/test verification — NOT started),
-  then Phase C integration (requires separate authorization). Desktop patch kept untouched.
+- WS-A (safeguard 13 files): A.1–A.9 complete; Phase B executed (results recorded above; partial coverage). Next: Phase C integration into `rel/v0.2.37` (requires separate authorization; never automatic). Desktop patch kept untouched.
 - WS-D (GitHub connection): D.1 done (inventory); D.2 done (repository-local Git identity configured:
-  denosys <52093139+denosys@users.noreply.github.com> — public commit identity only). D.3–D.6 pending.
+  denosys <52093139+denosys@users.noreply.github.com> — public commit identity only). D.3–D.6 pending:
+  credential setup awaits an operator action and separate authorization; no push before then.
+- Environment reorganization: planned and SUSPENDED (operator decision 2026-12-22); documented privately
+  outside this repository (local archive). The current environment remains in use, unchanged.
 - WS-B (GIT-WORKFLOW.md manual): pending (dependency A.4 satisfied; can start on authorization).
 - WS-C (fork public branding): pending (depends on WS-A and D.5).
 
 ## Revision history
 
+- 2026-12-22: controlled update A.10 — Phase B results recorded (`python tools/check`: 1 passed /
+  1 failed / 12 not run of 14; exit 1; docs failures unrelated to this activity; cmake-cpu PASSED
+  with 272 tests); environment reorganization noted as planned-and-suspended with private
+  documentation outside the repository.
 - 2026-12-22: controlled update A.9 — WS-A results A.1–A.8 recorded: safeguard commit
   4ce97d91dcdf041a5808c4ca8b19b5098e617969 (13 files, 566+/30-, parent BASE 7c98495a3);
   patches archived with SHA256 (individual/series 6AD4A117…, aggregated 02A80058…) and
