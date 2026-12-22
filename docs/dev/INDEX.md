@@ -1,9 +1,9 @@
 # Strata Development Registry (official, versioned in repository)
 
-Protocol: GIT-WORKFLOW C2.5 r5 (to be materialized as GIT-WORKFLOW.md in WS-B).
+Protocol: GIT-WORKFLOW C2.5 r5 (materialized: GIT-WORKFLOW.md v1.0 at the repository root, WS-B).
 This file is the official registry. External resilience copy: external local archive
 (identity verified by SHA256 at every synchronization).
-Last update: 2026-12-22 — WS-A A.10 (Phase B results recorded; controlled registry sync).
+Last update: 2026-12-22 — A.11 (WS-B recorded; controlled registry sync).
 
 ## Rules for this registry
 
@@ -18,7 +18,7 @@ Last update: 2026-12-22 — WS-A A.10 (Phase B results recorded; controlled regi
 
 | Release | SHA | Tag | Probable base for `main` | Notes |
 |---|---|---|---|---|
-| v0.2.37 | 7c98495a367b22cd968bb46f0a474058dbaf377b | missing (backfill pending separate authorization) | TBD | `rel/v0.2.37` created (A.4) at fb1ebd9caac85884f23b2159d78e2c4404947159 (base + initial registry commit A.4-b); advances with each registry docs commit |
+| v0.2.37 | 7c98495a367b22cd968bb46f0a474058dbaf377b | missing (backfill pending separate authorization) | TBD | `rel/v0.2.37` created (A.4) at fb1ebd9caac85884f23b2159d78e2c4404947159 (base + initial registry commit A.4-b); advanced by registry docs commits (A.9 → 64e21295c4211c4ef7eff48e5347be34c9ae219c, A.10 → 531dd19f582c2d2db61d7ced6dadb9f1f45f058d); advances with each registry docs commit |
 
 ## Activities
 
@@ -69,6 +69,37 @@ Last update: 2026-12-22 — WS-A A.10 (Phase B results recorded; controlled regi
   - Note: saving and verification remain distinct; this activity's content integrity is proven by the archived patch SHA256 values and the apply checks above, not by Phase B.
 - Open issues: none.
 
+### git-workflow-doc (v0.2.37) — WS-B: GIT-WORKFLOW.md operational manual
+
+- Status: completed, NOT integrated (Phase C integration awaits separate authorization).
+- Branch: `work/v0.2.37/git-workflow-doc` (created from `rel/v0.2.37`; linear history per GIT-WORKFLOW.md §3.1).
+- BASE (immutable): `531dd19f582c2d2db61d7ced6dadb9f1f45f058d` (= tip of `rel/v0.2.37` at creation).
+- HEAD: `ecc3be25dc0f01e2bf779a1d0474c0e18dd5dc5e` (single parent = BASE).
+- Commit: "docs: add GIT-WORKFLOW.md operational Git protocol v1.0 (C2.5 r5)" — author/committer:
+  denosys <52093139+denosys@users.noreply.github.com>, 2026-12-22; content: GIT-WORKFLOW.md only
+  (1 file, 368 insertions).
+- Manual: GIT-WORKFLOW.md at the repository root — 29,868 bytes, 21 sections, English (repo convention) —
+  SHA256 0F51FF388E44E1B5AE422DCC498E1D67CC78AD3DC68EDA262E0B9E454D06D796.
+  Permanent rules only; current state lives in this registry (GIT-WORKFLOW.md §1).
+- Patches archived (source gates 1–6 passed; each file verified for existence, size and SHA256;
+  non-overwrite rule applied):
+  - per-commit\individual\ecc3be25dc0f01e2bf779a1d0474c0e18dd5dc5e\0001-docs-add-GIT-WORKFLOW.md-operational-Git-protocol-v1.patch
+    — 30,531 bytes — SHA256 611069DF99843EF48D0FA120AB277598081531E47D1458766BDDE49CB5FC87D0
+  - per-commit\series\531dd19f5-ecc3be25d\0001-docs-add-GIT-WORKFLOW.md-operational-Git-protocol-v1.patch
+    — 30,531 bytes — SHA256 611069DF99843EF48D0FA120AB277598081531E47D1458766BDDE49CB5FC87D0
+    (byte-identical to the individual patch: same single commit, same options — expected)
+  - aggregated\GITWORKFLOW-aggregated-531dd19f5_ecc3be25d.patch
+    — 30,047 bytes — SHA256 79376120A31EEB5AC16B3E8F3DA115AF4D531BF4EF00D52BBE34A447A195F494
+    verifications: `git apply --stat` = 1 file, 368 insertions (matches the commit);
+    `git apply --check --reverse` from the task HEAD with a clean tree = exit 0.
+- External archive copy: GIT-WORKFLOW-v1.0.md in the local archive — identity verified
+  (SHA256 0F51FF38… identical on both sides, 29,868 bytes); source gate (branch / HEAD / clean file /
+  destination absent) passed before copying.
+- Build/test: not executed — documentation-only activity, no code changes (recorded explicitly per §6).
+- Integration: Phase C (merge --no-ff into `rel/v0.2.37` + §9 merge archival) awaits separate
+  authorization. Task branch kept (not deleted).
+- Open issues: none.
+
 ## Known working-tree exceptions
 
 - One local exception exists in the working tree: a file not pertinent to the project, excluded
@@ -98,11 +129,18 @@ Last update: 2026-12-22 — WS-A A.10 (Phase B results recorded; controlled regi
   credential setup awaits an operator action and separate authorization; no push before then.
 - Environment reorganization: planned and SUSPENDED (operator decision 2026-12-22); documented privately
   outside this repository (local archive). The current environment remains in use, unchanged.
-- WS-B (GIT-WORKFLOW.md manual): pending (dependency A.4 satisfied; can start on authorization).
+- WS-B (GIT-WORKFLOW.md manual): completed (branch `work/v0.2.37/git-workflow-doc`, commit ecc3be25d,
+  patches + archive copy verified — see activity section above); NOT integrated — Phase C awaits
+  separate authorization.
 - WS-C (fork public branding): pending (depends on WS-A and D.5).
 
 ## Revision history
 
+- 2026-12-22: controlled update A.11 — WS-B recorded: GIT-WORKFLOW.md v1.0 manual (SHA256 0F51FF38…,
+  29,868 bytes, 21 sections); commit ecc3be25dc0f01e2bf779a1d0474c0e18dd5dc5e on
+  work/v0.2.37/git-workflow-doc (BASE 531dd19f5…); patches individual/series 611069DF… and aggregated
+  79376120… with verifications; archive copy GIT-WORKFLOW-v1.0.md identity verified; WS-B completed,
+  NOT integrated (Phase C awaits separate authorization).
 - 2026-12-22: controlled update A.10 — Phase B results recorded (`python tools/check`: 1 passed /
   1 failed / 12 not run of 14; exit 1; docs failures unrelated to this activity; cmake-cpu PASSED
   with 272 tests); environment reorganization noted as planned-and-suspended with private
