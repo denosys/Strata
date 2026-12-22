@@ -3,7 +3,7 @@
 Protocol: GIT-WORKFLOW C2.5 r5 (to be materialized as GIT-WORKFLOW.md in WS-B).
 This file is the official registry. External resilience copy: external local archive
 (identity verified by SHA256 at every synchronization).
-Last update: 2026-12-22 — WS-A step A.3 (initialization).
+Last update: 2026-12-22 — WS-A step A.9 (controlled registry sync with A.1–A.8 results).
 
 ## Rules for this registry
 
@@ -18,16 +18,18 @@ Last update: 2026-12-22 — WS-A step A.3 (initialization).
 
 | Release | SHA | Tag | Probable base for `main` | Notes |
 |---|---|---|---|---|
-| v0.2.37 | 7c98495a367b22cd968bb46f0a474058dbaf377b | missing (backfill pending separate authorization) | TBD | current integration line; `rel/v0.2.37` reference not yet created (step A.4, pending) |
+| v0.2.37 | 7c98495a367b22cd968bb46f0a474058dbaf377b | missing (backfill pending separate authorization) | TBD | `rel/v0.2.37` created (A.4) at fb1ebd9caac85884f23b2159d78e2c4404947159 (base + initial registry commit A.4-b); advances with each registry docs commit |
 
 ## Activities
 
 ### registered-host-pages (v0.2.37)
 
-- Status: saving in progress — A.1 done, A.2 done, A.3 in progress; integration deferred (requires separate authorization).
+- Status: saved and archived (A.1–A.8 complete; A.9 = this registry update) — integration deferred (Phase B/C, requires separate authorization).
 - Branch: `cline/registered-host-pages-v0.2.37` (kept as-is, not renamed).
 - BASE (immutable, registered once): `7c98495a367b22cd968bb46f0a474058dbaf377b`
-- HEAD final: pending (safeguard commit not yet made; requires D.2 Git identity first).
+- HEAD final: 4ce97d91dcdf041a5808c4ca8b19b5098e617969 (safeguard commit A.6; single parent = BASE;
+  author/committer: denosys <52093139+denosys@users.noreply.github.com>, 2026-12-22 20:56:34 +0100;
+  subject: "hip: retry pinned allocations with registered Windows pages (doorbell, QSA uploads, staging)").
 - Files (13, census 2026-12-22, re-verified at A.2 — identical):
   - 12 modified (unstaged): `docs/AMD_HIP.md`, `engine/include/strata/core/expert_cache.hpp`,
     `engine/include/strata/core/layer.hpp`, `engine/include/strata/core/pin_budget.hpp`,
@@ -36,7 +38,8 @@ Last update: 2026-12-22 — WS-A step A.3 (initialization).
     `engine/src/core/weights.cpp`, `engine/src/kernels/cuda/elementwise.cu`,
     `terminal/data/settings-register.json`
   - 1 untracked (activity): `engine/src/core/dense_staging.hpp`
-  - staged: none. Diff totals: 12 files changed, 489 insertions(+), 30 deletions(-).
+  - committed in A.6: 13 files changed, 566 insertions(+), 30 deletions(-)
+    (489 insertions on the 12 modified files + 77 lines of the new file, per census and commit stats).
 - Patch identity evidence — Desktop patch `Strata-registered-host-pages-v0.2.37.patch` (kept untouched):
   - E1 (index lines of patch vs regenerated diff, abbreviated ids): 12/12 tracked files identical — 2026-12-22.
   - E2 (full working-tree blob hash vs patch abbreviated id): `dense_staging.hpp` full hash
@@ -47,7 +50,17 @@ Last update: 2026-12-22 — WS-A step A.3 (initialization).
     absolute-path header issue in the patch's new-file section; NOT interpreted as content
     divergence. Reproduced twice (2026-12-22). Because `git apply` stops at the invalid header,
     E3 did not cover the other 12 files.
-- Patches archived: none yet (pending step A.7).
+- Patches archived (A.7; each verified for existence, size and SHA256; non-overwrite rule applied):
+  - per-commit\individual\4ce97d91dcdf041a5808c4ca8b19b5098e617969\0001-hip-retry-pinned-allocations-with-registered-Windows.patch
+    — 43,910 bytes — SHA256 6AD4A1179CE8049A59EAE90186E4A0A75A8E43FE70BD2D9A82404AEBECE4D537
+  - per-commit\series\7c98495a3-4ce97d91d\0001-hip-retry-pinned-allocations-with-registered-Windows.patch
+    — 43,910 bytes — SHA256 6AD4A1179CE8049A59EAE90186E4A0A75A8E43FE70BD2D9A82404AEBECE4D537
+    (byte-identical to the individual patch: same commit, same options — expected)
+  - aggregated\TASK-aggregated-7c98495a3_4ce97d91d.patch
+    — 41,915 bytes — SHA256 02A80058AAF1D836F88F59691C32A9F9161BC3A498EDA381BF869F1D9537165E
+    verifications: `git apply --stat` = 13 files, 566(+)/30(-), matches the commit;
+    `git apply --check --reverse` on the clean activity working tree = exit 0 (E3 passed for the
+    aggregated patch, unlike the Desktop patch whose new-file section uses --no-index headers).
 - Build: not executed. Test: not executed. (Saving and verification are distinct: state recorded explicitly.)
 - Open issues: none.
 
@@ -59,9 +72,10 @@ Last update: 2026-12-22 — WS-A step A.3 (initialization).
 
 ## Working-tree state (GIT-WORKFLOW.md §7)
 
-- Current: state 3 — "activity in progress to be secured" (census above; branch
-  `cline/registered-host-pages-v0.2.37` @ `7c98495a3`). Reserved exclusively for this recovery.
-- Expected after safeguard commit: state 2 (clean except the documented exception).
+- Current: state 2 — clean except the documented exception (since the A.6 safeguard commit).
+- Previous: state 3 — "activity in progress to be secured" (census of 2026-12-22 recorded above;
+  branch `cline/registered-host-pages-v0.2.37` @ `7c98495a3`). Reserved exclusively for that
+  recovery; the census is preserved in this registry's git history (commit fb1ebd9ca).
 
 ## Backup level
 
@@ -73,13 +87,20 @@ Last update: 2026-12-22 — WS-A step A.3 (initialization).
 
 ## Workstreams (sequence: WS-A → WS-D → WS-B → WS-C)
 
-- WS-A (safeguard 13 files): A.1 done (E3 not passed, documented); A.2 done (state 3 confirmed);
-  A.3 in progress (this initialization). Next: A.4 (create `rel/v0.2.37` on `7c98495a3`, pending authorization).
-- WS-D (GitHub connection): pending. D.2 (Git identity) is the prerequisite of ANY first commit,
-  including the initial commit of this registry (A.4-b) and the safeguard commit (A.6).
-- WS-B (GIT-WORKFLOW.md manual): pending (depends on A.4).
+- WS-A (safeguard 13 files): A.1–A.8 complete (Control 0; state census; archive initialization;
+  `rel/v0.2.37` created; selective staging; safeguard commit 4ce97d91d; patches archived and
+  verified; final non-interference checks). Next: Phase B (build/test verification — NOT started),
+  then Phase C integration (requires separate authorization). Desktop patch kept untouched.
+- WS-D (GitHub connection): D.1 done (inventory); D.2 done (repository-local Git identity configured:
+  denosys <52093139+denosys@users.noreply.github.com> — public commit identity only). D.3–D.6 pending.
+- WS-B (GIT-WORKFLOW.md manual): pending (dependency A.4 satisfied; can start on authorization).
 - WS-C (fork public branding): pending (depends on WS-A and D.5).
 
 ## Revision history
 
+- 2026-12-22: controlled update A.9 — WS-A results A.1–A.8 recorded: safeguard commit
+  4ce97d91dcdf041a5808c4ca8b19b5098e617969 (13 files, 566+/30-, parent BASE 7c98495a3);
+  patches archived with SHA256 (individual/series 6AD4A117…, aggregated 02A80058…) and
+  verifications (apply --stat, apply --check --reverse exit 0); working-tree state now 2;
+  `rel/v0.2.37` at fb1ebd9ca; D.2 done. Build/test remain "not executed".
 - 2026-12-22: registry created (WS-A step A.3 initialization, protocol C2.5 r5).
