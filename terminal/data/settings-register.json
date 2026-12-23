@@ -23150,6 +23150,34 @@
    "retired_in": ""
   },
   {
+   "name": "STRATA_HIP_DOORBELL_HOST_REGISTER",
+   "backends": [
+    "hip"
+   ],
+   "reads": [
+    {
+     "file": "engine/src/core/layer.cpp",
+     "line": 2240,
+     "backend": "hip",
+     "fn": "getenv"
+    }
+   ],
+   "parse": "flag",
+   "default_state": "auto",
+   "code_default": null,
+   "engine_sets": [],
+   "engine_defaults": [],
+   "launch_files": [],
+   "launch_sets": [],
+   "launch_reads": [],
+   "doc_mentions": [],
+   "status": "research",
+   "owner": "windows-hip",
+   "note": "Windows HIP doorbell only: unset retries mapped host allocation OOM with registered pages; 1 forces registration and 0 disables the retry. A running-kernel round trip must pass before decoding.",
+   "retire_after": "",
+   "retired_in": ""
+  },
+  {
    "name": "STRATA_HIP_DSPARK_PROF",
    "backends": [
     "hip"
@@ -23855,6 +23883,34 @@
    "status": "opt-in",
    "owner": "kernels/cuda",
    "note": "[auto] documented for users (docs/AMD_HIP.md:309)",
+   "retire_after": "",
+   "retired_in": ""
+  },
+  {
+   "name": "STRATA_HIP_STAGING_HOST_REGISTER",
+   "backends": [
+    "hip"
+   ],
+   "reads": [
+    {
+     "file": "engine/include/strata/hip_compat/cuda_runtime.h",
+     "line": 199,
+     "backend": "hip",
+     "fn": "getenv"
+    }
+   ],
+   "parse": "flag",
+   "default_state": "auto",
+   "code_default": null,
+   "engine_sets": [],
+   "engine_defaults": [],
+   "launch_files": [],
+   "launch_sets": [],
+   "launch_reads": [],
+   "doc_mentions": [],
+   "status": "research",
+   "owner": "windows-hip",
+   "note": "Windows HIP only: the buffers the engine cannot run without (verify and session staging, the pinned-memory headroom) use registered pages when even a 4 KiB hipHostMalloc is refused (Hyper-V GPU-P); unset = automatic, 1 forces registration, 0 disables it.",
    "retire_after": "",
    "retired_in": ""
   },
