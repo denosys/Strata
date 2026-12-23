@@ -3,7 +3,7 @@
 Protocol: GIT-WORKFLOW C2.5 r5 (materialized: GIT-WORKFLOW.md v1.0 at the repository root, WS-B).
 This file is the official registry. External resilience copy: external local archive
 (identity verified by SHA256 at every synchronization).
-Last update: 2026-12-23 — A.13 (multi-tool entry pointers registered; controlled registry sync).
+Last update: 2026-12-23 — A.14 (WS-D GitHub connection results registered; WS-D closed; controlled registry sync).
 
 ## Rules for this registry
 
@@ -147,6 +147,29 @@ Last update: 2026-12-23 — A.13 (multi-tool entry pointers registered; controll
   authorization. Task branch kept (not deleted).
 - Open issues: none.
 
+### connectivity-check (v0.2.37) — WS-D publication rehearsal (D.6)
+
+- Status: rehearsal completed and verified (D.6.1–D.6.4) — branch retained locally and on origin,
+  NOT integrated (test-only content, empty commit).
+- Branch: `work/v0.2.37/connectivity-check` (created from `rel/v0.2.37`; linear history).
+- BASE (immutable): `88aa404889589bb6d9aa67b8816105cae107e6f1` (= tip of `rel/v0.2.37` at creation,
+  after A.13).
+- HEAD: `c710b70ee36c7ee1cc94e680f74b35eebe3c1297` — empty test commit (0 files, single parent = BASE;
+  author/committer denosys <52093139+denosys@users.noreply.github.com>; subject "test: D.6 connectivity
+  check - publication verification branch (retained, non-integrating)").
+- D.6.2 patch artifacts: produced and verified by the operator in the local PowerShell terminal
+  (manual execution path after a Cline shell-capture fault); NOT regenerated per operator instruction.
+  Their hashes are not captured in this registry (produced outside Cline's capture).
+- D.6.3 push (executed 2026-12-23 under explicit authorization): single explicit refspec
+  `work/v0.2.37/connectivity-check:refs/heads/work/v0.2.37/connectivity-check`, no force; result
+  `* [new branch]` — 36 objects, 21.56 KiB; no other ref touched.
+- D.6.4 remote verification (read-only `ls-remote`): `refs/heads/work/v0.2.37/connectivity-check`
+  present at `c710b70ee…` (visibility confirmed); `refs/heads/main` unchanged at
+  `6528c057f375996fe382d3d3905b7cb2e5b98751`; `refs/heads/rel/v0.2.37` absent (never pushed);
+  all other remote heads are pre-existing fork content, untouched.
+- Working tree after rehearsal: state 2 (clean except the documented exception).
+- Open issues: none.
+
 ## Known working-tree exceptions
 
 - One local exception exists in the working tree: a file not pertinent to the project, excluded
@@ -164,16 +187,22 @@ Last update: 2026-12-23 — A.13 (multi-tool entry pointers registered; controll
 
 - Active: level 1 — local archive `C:\Strata-archive` (volume C:; does NOT protect against
   volume failure).
-- Levels 2 (GitHub remote) and 3 (independent copy): not active; require explicit authorization (WS-D pending).
-- GitHub connection: technical state only — remote `origin` configured toward the public fork;
-  operational security details are private documentation outside this repository (WS-D pending).
+- Levels 2 (GitHub remote) and 3 (independent copy): not yet active for release content; publication
+  capability proven by the WS-D rehearsal (D.6: test branch live on origin, `main` untouched). Full
+  Level 2 activation requires separate authorization.
+- GitHub connection: COMPLETE and verified (WS-D D.1–D.6) — remote `origin` configured toward the
+  public fork, authentication verified, push capability proven by D.6.3 (single explicit refspec);
+  operational security details are private documentation outside this repository.
 
 ## Workstreams (sequence: WS-A → WS-D → WS-B → WS-C)
 
 - WS-A (safeguard 13 files): A.1–A.9 complete; Phase B executed (results recorded above; partial coverage). Next: Phase C integration into `rel/v0.2.37` (requires separate authorization; never automatic). Desktop patch kept untouched.
-- WS-D (GitHub connection): D.1 done (inventory); D.2 done (repository-local Git identity configured:
-  denosys <52093139+denosys@users.noreply.github.com> — public commit identity only). D.3–D.6 pending:
-  credential setup awaits an operator action and separate authorization; no push before then.
+- WS-D (GitHub connection): COMPLETE (D.1–D.6; closure A.14). D.1 inventory; D.2 repository-local
+  Git identity (denosys <52093139+denosys@users.noreply.github.com> — public commit identity only);
+  D.3 authentication and API access verified (security posture review stays in private documentation
+  outside this repository, per §20); D.4 push dry-run verified (exit 0, no remote ref created);
+  D.5 additive two-entry fetch refspec + remote analysis (origin/main = 6528c057f…); D.6 publication
+  rehearsal completed and verified — see activity section above.
 - Environment reorganization: planned and SUSPENDED (operator decision 2026-12-22); documented privately
   outside this repository (local archive). The current environment remains in use, unchanged.
 - WS-B (GIT-WORKFLOW.md manual): completed and integrated (merge 21427c791 into `rel/v0.2.37`,
@@ -185,6 +214,12 @@ Last update: 2026-12-23 — A.13 (multi-tool entry pointers registered; controll
 
 ## Revision history
 
+- 2026-12-23: controlled update A.14 — WS-D (GitHub connection) results registered; WS-D closed:
+  D.3 authentication/API verified (details private per §20); D.4 push dry-run verified; D.5 additive
+  fetch refspec + remote analysis; D.6 publication rehearsal completed and verified (branch
+  work/v0.2.37/connectivity-check, BASE 88aa40488…, empty test commit c710b70ee…, pushed under a
+  single explicit refspec; remote visibility confirmed; main 6528c057f… unchanged; rel/v0.2.37 not
+  pushed); D.6.2 artifacts operator-produced and verified (not regenerated); controlled registry sync.
 - 2026-12-23: controlled update A.13 — multi-tool entry pointers activity registered: branch
   work/v0.2.37/multi-tool-pointers (BASE 1b2435386…), commits 95fe17a7a (CLAUDE.md, new pointer
   file) and ba4473bfc (AGENTS.md fork-local section, 9+/0−, upstream content byte-intact);
