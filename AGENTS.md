@@ -133,3 +133,12 @@ below without exception:
 - **Enforce 100% cleanroom and clean git hygiene.** Zero `ggml`, `llama.cpp`, `MMQ`, copied codebooks, or `MITNC-1.0`
   code (verify with `python tools/check_no_ggml.py --sources` and `python tools/check_no_mmq.py <binary>`). Never edit
   unrelated engines, and never force-push or rewrite PR history after review begins.
+
+## Fork-local operational protocol (denosys/Strata fork)
+
+<!-- fork-local: added by the fork maintainers; not part of upstream Strata -->
+Before modifying this repository, read the fork's central documents:
+- `GIT-WORKFLOW.md` (repository root) — the permanent operational Git protocol;
+- `docs/dev/INDEX.md` — the official development registry (current state).
+If either is unavailable: stop and report; do not assume the project state from
+conversation memory. (See GIT-WORKFLOW.md §2 and §16.)
