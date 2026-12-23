@@ -3,7 +3,7 @@
 Protocol: GIT-WORKFLOW C2.5 r5 (materialized: GIT-WORKFLOW.md v1.0 at the repository root, WS-B).
 This file is the official registry. External resilience copy: external local archive
 (identity verified by SHA256 at every synchronization).
-Last update: 2026-12-22 — A.11 (WS-B recorded; controlled registry sync).
+Last update: 2026-12-23 — A.12 (WS-B Phase C integration recorded; controlled registry sync).
 
 ## Rules for this registry
 
@@ -18,7 +18,7 @@ Last update: 2026-12-22 — A.11 (WS-B recorded; controlled registry sync).
 
 | Release | SHA | Tag | Probable base for `main` | Notes |
 |---|---|---|---|---|
-| v0.2.37 | 7c98495a367b22cd968bb46f0a474058dbaf377b | missing (backfill pending separate authorization) | TBD | `rel/v0.2.37` created (A.4) at fb1ebd9caac85884f23b2159d78e2c4404947159 (base + initial registry commit A.4-b); advanced by registry docs commits (A.9 → 64e21295c4211c4ef7eff48e5347be34c9ae219c, A.10 → 531dd19f582c2d2db61d7ced6dadb9f1f45f058d); advances with each registry docs commit |
+| v0.2.37 | 7c98495a367b22cd968bb46f0a474058dbaf377b | missing (backfill pending separate authorization) | TBD | `rel/v0.2.37` created (A.4) at fb1ebd9caac85884f23b2159d78e2c4404947159 (base + initial registry commit A.4-b); advanced by registry docs commits (A.9 → 64e21295c4211c4ef7eff48e5347be34c9ae219c, A.10 → 531dd19f582c2d2db61d7ced6dadb9f1f45f058d, A.11 → 79c7dadb80db4f571dcd1047d5e47d45687877e7) and by the WS-B integration merge 21427c791b98b18834e15a751305b6ce2c0e6063; advances with each registry docs commit |
 
 ## Activities
 
@@ -71,7 +71,7 @@ Last update: 2026-12-22 — A.11 (WS-B recorded; controlled registry sync).
 
 ### git-workflow-doc (v0.2.37) — WS-B: GIT-WORKFLOW.md operational manual
 
-- Status: completed, NOT integrated (Phase C integration awaits separate authorization).
+- Status: completed and integrated (Phase C executed 2026-12-23 under separate authorization); task branch kept (not deleted).
 - Branch: `work/v0.2.37/git-workflow-doc` (created from `rel/v0.2.37`; linear history per GIT-WORKFLOW.md §3.1).
 - BASE (immutable): `531dd19f582c2d2db61d7ced6dadb9f1f45f058d` (= tip of `rel/v0.2.37` at creation).
 - HEAD: `ecc3be25dc0f01e2bf779a1d0474c0e18dd5dc5e` (single parent = BASE).
@@ -96,8 +96,20 @@ Last update: 2026-12-22 — A.11 (WS-B recorded; controlled registry sync).
   (SHA256 0F51FF38… identical on both sides, 29,868 bytes); source gate (branch / HEAD / clean file /
   destination absent) passed before copying.
 - Build/test: not executed — documentation-only activity, no code changes (recorded explicitly per §6).
-- Integration: Phase C (merge --no-ff into `rel/v0.2.37` + §9 merge archival) awaits separate
-  authorization. Task branch kept (not deleted).
+- Integration (Phase C, executed 2026-12-23 under separate authorization): merge --no-ff into
+  `rel/v0.2.37`; merge commit 21427c791b98b18834e15a751305b6ce2c0e6063, parents
+  79c7dadb80db4f571dcd1047d5e47d45687877e7 (rel pre-merge) and
+  ecc3be25dc0f01e2bf779a1d0474c0e18dd5dc5e (WS-B tip); ort strategy, clean merge (no conflicts).
+  §9 merge archival (existence/size/SHA256 verified):
+  - merges\21427c791-vs-p1.patch — 30,047 bytes — SHA256
+    79376120A31EEB5AC16B3E8F3DA115AF4D531BF4EF00D52BBE34A447A195F494
+    (diff M^1 M: GIT-WORKFLOW.md, 368 insertions; byte-identical to the activity aggregated
+    patch — same content and options, expected)
+  - merges\21427c791-vs-p2.patch — 6,092 bytes — SHA256
+    3C871FB2E16C857114FFF8491A263BE11C0B4CE0D7267F96903DB1A1343A7A91
+    (diff M^2 M: docs/dev/INDEX.md, 42 insertions(+)/4 deletions(-) — the A.11 registry changes)
+  The two diffs are alternative representations of the same merge (§9), never patches to apply
+  consecutively; the Git history remains the source of truth.
 - Open issues: none.
 
 ## Known working-tree exceptions
@@ -129,13 +141,16 @@ Last update: 2026-12-22 — A.11 (WS-B recorded; controlled registry sync).
   credential setup awaits an operator action and separate authorization; no push before then.
 - Environment reorganization: planned and SUSPENDED (operator decision 2026-12-22); documented privately
   outside this repository (local archive). The current environment remains in use, unchanged.
-- WS-B (GIT-WORKFLOW.md manual): completed (branch `work/v0.2.37/git-workflow-doc`, commit ecc3be25d,
-  patches + archive copy verified — see activity section above); NOT integrated — Phase C awaits
-  separate authorization.
+- WS-B (GIT-WORKFLOW.md manual): completed and integrated (merge 21427c791 into `rel/v0.2.37`,
+  2026-12-23; task branch kept — see activity section above).
 - WS-C (fork public branding): pending (depends on WS-A and D.5).
 
 ## Revision history
 
+- 2026-12-23: controlled update A.12 — WS-B Phase C integration recorded: merge commit
+  21427c791b98b18834e15a751305b6ce2c0e6063 into `rel/v0.2.37` (parents 79c7dadb8… and
+  ecc3be25d…); §9 merge diffs archived with SHA256 (vs-p1 79376120…, vs-p2 3C871FB2…);
+  activity status now integrated; task branch kept (not deleted).
 - 2026-12-22: controlled update A.11 — WS-B recorded: GIT-WORKFLOW.md v1.0 manual (SHA256 0F51FF38…,
   29,868 bytes, 21 sections); commit ecc3be25dc0f01e2bf779a1d0474c0e18dd5dc5e on
   work/v0.2.37/git-workflow-doc (BASE 531dd19f5…); patches individual/series 611069DF… and aggregated
