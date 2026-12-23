@@ -3,7 +3,8 @@
 Protocol: GIT-WORKFLOW C2.5 r5 (materialized: GIT-WORKFLOW.md v1.0 at the repository root, WS-B).
 This file is the official registry. External resilience copy: external local archive
 (identity verified by SHA256 at every synchronization).
-Last update: 2026-12-23 — A.14 (WS-D GitHub connection results registered; WS-D closed; controlled registry sync).
+Last update: 2026-12-23 — A.15 (WS-A Phase C integration registered; Phase B re-executed on the pre-merge
+  rel/v0.2.37 tree with results and artifact SHA256; docs failures and backend build gaps documented).
 
 ## Rules for this registry
 
@@ -18,13 +19,14 @@ Last update: 2026-12-23 — A.14 (WS-D GitHub connection results registered; WS-
 
 | Release | SHA | Tag | Probable base for `main` | Notes |
 |---|---|---|---|---|
-| v0.2.37 | 7c98495a367b22cd968bb46f0a474058dbaf377b | missing (backfill pending separate authorization) | TBD | `rel/v0.2.37` created (A.4) at fb1ebd9caac85884f23b2159d78e2c4404947159 (base + initial registry commit A.4-b); advanced by registry docs commits (A.9 → 64e21295c4211c4ef7eff48e5347be34c9ae219c, A.10 → 531dd19f582c2d2db61d7ced6dadb9f1f45f058d, A.11 → 79c7dadb80db4f571dcd1047d5e47d45687877e7) and by the WS-B integration merge 21427c791b98b18834e15a751305b6ce2c0e6063; advances with each registry docs commit |
+| v0.2.37 | 7c98495a367b22cd968bb46f0a474058dbaf377b | missing (backfill pending separate authorization) | TBD | `rel/v0.2.37` created (A.4) at fb1ebd9caac85884f23b2159d78e2c4404947159 (base + initial registry commit A.4-b); advanced by registry docs commits (A.9 → 64e21295c4211c4ef7eff48e5347be34c9ae219c, A.10 → 531dd19f582c2d2db61d7ced6dadb9f1f45f058d, A.11 → 79c7dadb80db4f571dcd1047d5e47d45687877e7) and by the WS-B integration merge 21427c791b98b18834e15a751305b6ce2c0e6063 and by the WS-A integration merge ddae6d969349e298d3f9ff91928f9b1fc0733e9a; advances with each registry docs commit |
 
 ## Activities
 
 ### registered-host-pages (v0.2.37)
 
-- Status: saved, archived and Phase-B-verified (partial coverage) — integration deferred (Phase C requires separate authorization).
+- Status: integrated (Phase C executed 2026-12-23 under separate authorization); Phase B re-executed on the
+  pre-merge `rel/v0.2.37` tree (2026-12-23); task branch kept (not deleted).
 - Branch: `cline/registered-host-pages-v0.2.37` (kept as-is, not renamed).
 - BASE (immutable, registered once): `7c98495a367b22cd968bb46f0a474058dbaf377b`
 - HEAD final: 4ce97d91dcdf041a5808c4ca8b19b5098e617969 (safeguard commit A.6; single parent = BASE;
@@ -67,7 +69,111 @@ Last update: 2026-12-23 — A.14 (WS-D GitHub connection results registered; WS-
   - 12 steps NOT RUN on this machine for missing tooling (pytest, torch, Node.js/npm, CUDA/HIP toolkits, macOS-only Metal): py-tests, py-serve, py-tools, py-optional, snapshot, app-gate, host-typecheck, host-test, host-build, cuda-compile, hip-compile, cmake-metal. Consequence: compilation coverage for this activity's engine changes (HIP/CUDA paths) is NOT locally verified — CI/backend machine required (AGENTS.md rule). Recorded as "not run", never as "passed".
   - Full output archived in the local build-log folder under dated names check-20261222-212729.log/.json.
   - Note: saving and verification remain distinct; this activity's content integrity is proven by the archived patch SHA256 values and the apply checks above, not by Phase B.
-- Open issues: none.
+- Phase B re-executed 2026-12-23 21:31 on the PRE-MERGE `rel/v0.2.37` tree (HEAD 66986d23d8bc4ec87fcffb7033cea877e72c2dfb),
+  before Phase C, per AGENTS.md ("Before a merge run the whole check, not the folder you changed") and GIT-WORKFLOW.md §11.
+  Command: `python tools/check --scratch <scratch> --keep --json <result.json>` — all 14 steps; no --only/--skip/--shard/--strict.
+  Result: **1 passed / 1 failed / 12 not run (of 14), overall exit code 1 (observed)**. Gate 0 = OK, final gate = OK.
+  - PASSED (1): cmake-cpu — 272 passed, 0 failed, 5 skipped, 6m30s (390.8 s). CTest: "100% tests passed out of 277",
+    "Total Test time (real) = 319.40 sec". MSVC 19.44.35230.0, CMake 4.4.4, build [635/635].
+    Skipped: device_error_exit_test, expert_multi_test, expert_parity, pool_test, act_avx512_verify.
+    Configure line: "strata tests: ON - cpu (gpu tests not registered: neither STRATA_ENABLE_CUDA nor STRATA_ENABLE_HIP
+    is on) (native-expert tests not registered: STRATA_NATIVE_EXPERTS=OFF)" — the cmake-cpu PASS therefore does NOT
+    cover the GPU/HIP paths this activity modifies.
+  - FAILED (1): docs — 5 sub-checks passed, 2 failed, 0m15s (15.9 s). Detail below.
+  - NOT RUN (12), recorded as "not run", never as "passed" (GIT-WORKFLOW.md §11): cmake-metal (macOS only),
+    cuda-compile (no CUDA toolkit), hip-compile (no ROCm/HIP SDK detected), py-tests, py-serve, py-tools, snapshot,
+    app-gate (pytest not installed), py-optional (torch not installed), host-typecheck, host-test, host-build
+    (Node.js not on PATH).
+  - Archived artifacts (C:\Strata-archive\logs\build\). SHA256 reported by the operator from the local terminal
+    output of 2026-12-23; formally validated (64 hex), NOT recomputed by the agent:
+    - check-20261223-213101.log           — 81A7481C65489681626F3053CDF6A94C872DAF27A2D424B26D164A4737AB8BC6
+    - check-20261223-213101.json          — 5C360DD303A156AA13A0FFA98BD39EFECB0D2C47E6AF9572A5617D567B4B8741
+    - check-20261223-213101-docs.log      — 8A321AEB31C182E0D36D4FD07990A901D67DD8E5876966E343F4F6437FDC786B
+    - check-20261223-213101-cmake-cpu.log — 2C00AF0B2DA5E824142D7620DD967C78DA699647953D89B4F506D3CB26020E08
+    Expected set is exactly these 4 files: only cmake-cpu and docs create a step log (the other 12 steps exit
+    before run_cmd for missing tooling); the wrapper adds console.log and result.json. No artifact missing.
+- The two failed docs sub-checks, with the ORIGINAL messages of the 2026-12-23 docs.log. The 2026-12-22 run lost
+  them (its scratch was removed by Scratch.cleanup, tools/check lines 95-98, so only the exit codes were archived):
+  those original messages remain NOT AVAILABLE and are NOT retro-attributed to this run.
+  - capability table (exit 1): "FAIL docs/CAPABILITIES.md is not what tools/capability_table.py would write
+    (run --write)" / "capability table: 1 problem(s)" — single problem, from tools/capability_table.py lines
+    210-211; validate() reported none, and the <!-- cap:... --> blocks of AI_SETUP.md / AI_REFERENCE.md are current.
+  - bench results index (exit 1): "FAIL docs/bench-results/README.md is out of date (run python tools/bench_results_index.py)"
+    — from tools/bench_results_index.py lines 74-76.
+  Sub-checks passed (5): links ("149 current pages, all local links resolve"), release manifest
+  ("ok (0.2.37, engine 0.1.89)"), settings register (exit 0), check_vendored (ok), check_no_ggml --sources
+  ("74 files carry provenance wording, 0 problem(s)"). Note: `links` now covers 149 current pages INCLUDING
+  GIT-WORKFLOW.md (absent from the tree on 2026-12-22), and all local links resolve.
+- Independence of the two docs failures from this activity's 13 files, and their root cause — treated
+  SEPARATELY, because the two checks determine their inputs differently.
+- capability table — NOT related to this activity; root cause determined.
+  1. Disjointness: its inputs (docs/data/capabilities.json, docs/data/release.json, docs/CAPABILITIES.md,
+     docs/AI_SETUP.md, docs/AI_REFERENCE.md — lines 26-29) are absent from the 13-file census of this
+     activity; they are named paths opened with open()/json.load (lines 40-42, 179-181).
+  2. Inputs unchanged since BASE: `git diff --name-only 7c98495a3… rel/v0.2.37` → only GIT-WORKFLOW.md and
+     docs/dev/INDEX.md.
+  3. Reproducible on two different trees: same failure and exit code on 2026-12-22 (activity tree) and
+     2026-12-23 (pre-merge rel tree).
+  4. No filesystem-scan mechanism — static inspection of the whole file (lines 1-225): no os.listdir,
+     os.walk, glob, shutil or pathlib scan; the only filesystem access is on the named paths above, plus
+     os.path.exists on docs/CAPABILITIES.md (line 210). doc_pages is imported only for its ROOT constant
+     (line 25), never for its scanning functions. Local untracked OR ignored content therefore cannot
+     influence this check.
+  Conclusion: divergence between docs/CAPABILITIES.md and the generator output, in tracked files,
+  pre-existing in the release line. Not fixed here: fixing would touch files outside this activity's
+  census (§5 isolation) and needs a separate activity.
+- bench results index — NOT related to this activity; root cause NOT fully determined.
+  1. Disjointness: its input (docs/bench-results/) is absent from the 13-file census of this activity, so
+     this activity's committed changes cannot influence it. This part IS established.
+  2. Tracked inputs unchanged since BASE (same command as above).
+  3. Reproducible on two different trees: same failure and exit code on 2026-12-22 and 2026-12-23. Both
+     runs share the same local environment, so this is consistent with — but not proof of — a tracked cause.
+  4. LIMIT, local ignored content NOT excluded: build() (lines 43-47) enumerates docs/bench-results/ with
+     os.listdir, i.e. directly from the filesystem and irrespective of .gitignore. The Gate 0 / final-gate
+     observation (`git status --porcelain=v1` shows only ?? PowerShell-history-export.txt, at the repository
+     root) excludes NON-ignored untracked content only: that command does not list ignored files. Whether
+     ignored content exists under docs/bench-results/ has NOT been verified, and .gitignore has not been read.
+  Conclusion: independence from this activity is established; the root cause is EITHER committed index
+  staleness in the release line OR local ignored content under docs/bench-results/ (or both). The second
+  possibility is not excluded and is recorded as unverified. Not fixed here either way: fixing would touch
+  files outside this activity's census (§5 isolation) and needs a separate activity.
+- Backend build gaps — declared, NOT presented as verified: compilation of the backends this activity touches
+  is NOT locally verified. hip-compile, cuda-compile and cmake-metal are "not run" for missing tooling, per
+  the tool's verbatim output. Coverage requires a machine with the toolkits or CI (AGENTS.md: build every
+  backend a file touches, or name what was not built).
+- Tool-reported reason vs actual local condition — recorded separately, never merged:
+  - hip-compile: verbatim "no ROCm / HIP SDK (clang++ not found under ROCM_PATH, HIP_PATH)". Actual condition:
+    TheRock ROCm present at C:\Strata-src\.rocm-win but not reachable from the current configuration
+    (rocm_root(), tools/check lines 376-384, looks only under ROCM_PATH/HIP_PATH). Provenance: corroborated by
+    GIT-WORKFLOW.md §20 line 363. No configuration changed.
+  - host steps: verbatim "Node.js is not installed (needs >= 24.12)". This message is MISLEADING on this
+    machine: Node.js is present but outside PATH (node_version() uses shutil.which) and npm is absent.
+    Provenance: declared by the operator, NOT verified by the agent. No installation, no PATH change.
+  - snapshot: the recorded impediment is pytest; Node >= 24.12 is a SECOND impediment, not a substitute
+    (need_node=True, tools/check line 590).
+- Integration (Phase C, executed 2026-12-23 under separate authorization): merge --no-ff of
+  `cline/registered-host-pages-v0.2.37` into `rel/v0.2.37`; merge commit ddae6d969349e298d3f9ff91928f9b1fc0733e9a,
+  parents 66986d23d8bc4ec87fcffb7033cea877e72c2dfb (rel pre-merge) and
+  4ce97d91dcdf041a5808c4ca8b19b5098e617969 (WS-A tip); ort strategy, clean merge (no conflicts),
+  2026-12-23 22:30:44 +0100. Task branch kept (not deleted).
+  §9 merge archival (existence/size/SHA256 verified):
+  - merges\ddae6d969-vs-p1.patch — 41,915 bytes — SHA256
+    02A80058AAF1D836F88F59691C32A9F9161BC3A498EDA381BF869F1D9537165E
+    (diff M^1 M: 13 files, 566 insertions(+), 30 deletions(-); byte-identical to the activity aggregated
+    patch TASK-aggregated-7c98495a3_4ce97d91d.patch — same content, same options, expected)
+  - merges\ddae6d969-vs-p2.patch — 50,459 bytes — SHA256
+    46EF762115BCE07C40685DB5D42817D1FF50FC7AE9467812FC6FE185AAB46AC7
+    (diff M^2 M: changes coming from the release relative to the task BASE — GIT-WORKFLOW.md and
+    docs/dev/INDEX.md, both whole-file additions because INDEX.md was created after this activity's BASE.
+    File list not enumerated; the size explanation is a deduction, not a verification.)
+  The two diffs are alternative representations of the same merge (§9), never patches to apply consecutively;
+  the Git history remains the source of truth.
+- Open issues: none registered against this activity's implementation — no known implementation defect.
+  Distinct from, and NOT covered by that: compilation coverage for the HIP/CUDA/Metal paths it touches is
+  INCOMPLETE and declared above — hip-compile, cuda-compile and cmake-metal are "not run" for missing
+  tooling, and the cmake-cpu PASS does not register GPU/HIP tests ("gpu tests not registered: neither
+  STRATA_ENABLE_CUDA nor STRATA_ENABLE_HIP is on"). A coverage gap, not a defect; closing it requires a
+  machine with the toolkits or CI (AGENTS.md).
 
 ### git-workflow-doc (v0.2.37) — WS-B: GIT-WORKFLOW.md operational manual
 
@@ -196,7 +302,9 @@ Last update: 2026-12-23 — A.14 (WS-D GitHub connection results registered; WS-
 
 ## Workstreams (sequence: WS-A → WS-D → WS-B → WS-C)
 
-- WS-A (safeguard 13 files): A.1–A.9 complete; Phase B executed (results recorded above; partial coverage). Next: Phase C integration into `rel/v0.2.37` (requires separate authorization; never automatic). Desktop patch kept untouched.
+- WS-A (safeguard 13 files): COMPLETE and integrated (Phase C 2026-12-23, merge ddae6d969349e298d3f9ff91928f9b1fc0733e9a into `rel/v0.2.37`).
+  Phase B executed twice (2026-12-22 on the activity tree, 2026-12-23 on the pre-merge rel tree), both with
+  partial coverage — results recorded above. Desktop patch kept untouched. Task branch kept (not deleted).
 - WS-D (GitHub connection): COMPLETE (D.1–D.6; closure A.14). D.1 inventory; D.2 repository-local
   Git identity (denosys <52093139+denosys@users.noreply.github.com> — public commit identity only);
   D.3 authentication and API access verified (security posture review stays in private documentation
@@ -210,10 +318,18 @@ Last update: 2026-12-23 — A.14 (WS-D GitHub connection results registered; WS-
 - Multi-tool entry pointers (GIT-WORKFLOW.md §16): completed and archived on
   `work/v0.2.37/multi-tool-pointers` (new CLAUDE.md + fork-local AGENTS.md section, 2 commits);
   integration Phase C awaits separate authorization — see activity section above.
-- WS-C (fork public branding): pending (depends on WS-A and D.5).
+- WS-C (fork public branding): pending (both dependencies, WS-A and D.5, are now complete; open for scoping).
 
 ## Revision history
 
+- 2026-12-23: controlled update A.15 — WS-A Phase C integration recorded: merge ddae6d969349e298d3f9ff91928f9b1fc0733e9a
+  into `rel/v0.2.37` (parents 66986d23d… and 4ce97d91d…); §9 merge diffs archived with SHA256. Phase B re-executed on
+  the pre-merge rel tree (2026-12-23 21:31): 1 passed / 1 failed / 12 not run of 14, exit code 1 observed, Gate 0 and
+  final gate OK; 4 artifacts archived with SHA256 reported by the operator (formally validated, not recomputed by the
+  agent). The two docs sub-check failures registered with their original 2026-12-23 messages, their independence from
+  this activity established, the capability-table root cause determined (no filesystem scan) and the bench-results
+  root cause left as NOT DETERMINED (local ignored content not excluded). Backend build gaps (hip-compile,
+  cuda-compile, cmake-metal) declared as "not run".
 - 2026-12-23: controlled update A.14 — WS-D (GitHub connection) results registered; WS-D closed:
   D.3 authentication/API verified (details private per §20); D.4 push dry-run verified; D.5 additive
   fetch refspec + remote analysis; D.6 publication rehearsal completed and verified (branch
