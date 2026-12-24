@@ -3,8 +3,11 @@
 Protocol: GIT-WORKFLOW C2.5 r5 (materialized: GIT-WORKFLOW.md v1.0 at the repository root, WS-B).
 This file is the official registry. External resilience copy: external local archive
 (identity verified by SHA256 at every synchronization).
-Last update: 2026-12-24 — A.19 (backup level 2 activated for release content: `rel/v0.2.37`
-  pushed to origin as a new branch at 27ed17342…, verified additive; `main` untouched).
+Last update: 2026-12-24 — A.21 (docs-regeneration recorded on its task branch: the two generated
+  documentation pages rebuilt by the repository's own generators; the `docs` check step now passes
+  with 7 sub-checks and 0 failed). Entry numbering is deliberate: A.20 records the `v0.2.37` tag
+  and follows this one, after the Phase C merge, so that the header and the revision history are
+  not edited twice before the merge.
 
 ## Rules for this registry
 
@@ -397,6 +400,77 @@ Last update: 2026-12-24 — A.19 (backup level 2 activated for release content: 
   pre-existing and unrelated to these 3 files; their evidence is recorded under `registered-host-pages`
   (A.15). They are not fixed here.
 
+### docs-regeneration (v0.2.37) — regenerate the two generated documentation pages
+
+- Status: **saved and archived on the task branch; NOT integrated** (Phase C awaits separate authorization).
+- Branch: `work/v0.2.37/docs-regeneration` (created from `rel/v0.2.37`; linear history per §3.1).
+- BASE (immutable): `b0a5142b89a573463717424d251349d09b2e9438` (= tip of `rel/v0.2.37` at creation,
+  the A.19 commit).
+- HEAD: `eb9ebbd70c6b3863aa7a795537cb11131309b154` — "docs: regenerate CAPABILITIES.md and
+  bench-results index" (single parent = BASE; author/committer denosys
+  <52093139+denosys@users.noreply.github.com>, 2026-12-24 20:23:04 +0100).
+- Scope: exactly two files, both written by the repository's own generators. No manual edit.
+  - `docs/CAPABILITIES.md` (2 insertions / 2 deletions) — `python tools/capability_table.py --write`.
+    The committed page still described release v0.2.36 (line 3) and "App and Terminal 0.2.36, Control
+    and engines 0.1.87" (line 9), while its source data `docs/data/release.json` holds tag v0.2.37,
+    product 0.2.37 and control/engine 0.1.89. Both version lines advance.
+  - `docs/bench-results/README.md` (2 insertions / 1 deletion) — `python tools/bench_results_index.py`.
+    The index gained one row, for the folder `2026-12-16-rdna23-rx-6900-xt` (2 files) which was already
+    tracked but missing from the index: 183 to 184 folders, 2610 to 2612 files. The arithmetic is
+    internally consistent and exactly one row was added, confirming that exactly one folder was missing.
+- Why no table cell changed in CAPABILITIES.md: the "Packaged" column is built from the package backend
+  name and variant only (`v = backend + ("-" + variant)`); the version is not part of the cell. Between
+  v0.2.36 and v0.2.37 only versions changed, so the cells are identical. The "carried" package lists
+  (0.1.59 / 0.1.84 / 0.1.85) are unchanged as well.
+- Perimeter gate, applied after EACH generator run and not assumed: `git status --porcelain=v1` had to
+  show exactly the expected set. After the first run: `M docs/CAPABILITIES.md` plus the registered
+  exception. After the second: both modified entries plus the exception. No third file in either case.
+  This mattered because `capability_table.py --write` (lines 201-207) can write three files: `OUT` plus
+  `PAGES = ["docs/AI_SETUP.md", "docs/AI_REFERENCE.md"]` (line 29). Those two were NOT touched, which
+  is consistent with the pre-run `--check` reporting a single problem.
+- D14 respected: no benchmark report was audited, modified or technically evaluated. The index row's
+  title text is derived from the report's first heading by the generator's own `title_of()`; the reports
+  are community data, preserved as received.
+- Patches archived (3 files; existence/size/SHA256 verified; non-overwrite rule applied; the
+  `docs-regeneration` directory did not exist and was created):
+  - per-commit\individual\eb9ebbd70c6b3863aa7a795537cb11131309b154\0001-docs-regenerate-CAPABILITIES.md-and-bench-results-in.patch
+    — 5,614 bytes — SHA256 BC41D85B9C36759108549887D041592172CC7170459937C7482CC298B9AEC5D9
+  - per-commit\series\b0a5142b8-eb9ebbd70\0001-docs-regenerate-CAPABILITIES.md-and-bench-results-in.patch
+    — 5,614 bytes — SHA256 BC41D85B9C36759108549887D041592172CC7170459937C7482CC298B9AEC5D9
+    (byte-identical to the individual patch: same single commit, same options — expected)
+  - aggregated\docs-regeneration-aggregated-b0a5142b8_eb9ebbd70.patch
+    — 4,272 bytes — SHA256 DF0DBBC7D919058F1583A76094FF3D0EB85C566CAD3C45BFCA009B117D7A31CA
+    verifications: `git apply --stat` = 2 files, 4 insertions(+), 3 deletions(-), matches the commit;
+    `git apply --check --reverse` from the task HEAD with a clean tree = PASS (exit 0).
+- Build/test (Phase B, executed 2026-12-24): `python tools/check --only docs` — **1 passed / 0 failed /
+  0 not run (of 1 step)**. The `docs` step reports 7 sub-checks passed, 0 failed, 11.1 s.
+  - This closes the two failures registered at A.15 and A.17: earlier full runs reported 5 sub-checks
+    passed and 2 failed (`capability table`, `bench results index`); the step now reports 7 passed and
+    0 failed. 5 + 2 = 7, so no sub-check was lost in order to reach this result.
+  - Each of the two sub-checks was also run directly after regeneration: `capability table: ok` and
+    `bench results index: ok`.
+  - Archived artifacts (`C:\Strata-archive\logs\build\`), SHA256 computed by the agent on the copies:
+    - check-20261224-200500.log — 338 bytes — SHA256
+      8D069ED26D6DF2165BF3925BC2687C7050D47E9772958BB3F7C3A74076756AE4
+    - check-20261224-200500.json — 259 bytes — SHA256
+      8D4BDA510FD0FF048A65F73348D45986FE686634D87E98A07F7664C53403A2CB
+  - Limit declared: the step log `docs.log` is NOT archived. The run was executed without `--keep`, so
+    the scratch folder was removed by `Scratch.cleanup` (tools/check lines 95-98). The console output
+    and the JSON are archived, and the two sub-checks in question were additionally run directly.
+  - Limit declared: the file names carry 200500 while the tool stamped the run 20:07:53. The names are
+    dated and unique; they do not claim to match the run time.
+  - Limit declared: Phase B here is `--only docs`, NOT the full check. AGENTS.md requires the whole
+    check before a merge; that run is a separate upcoming step and is not represented as done.
+- Two incidents, both resolved and reported rather than passed over:
+  1. `git diff --output=` does not create intermediate directories, unlike `format-patch -o`. The
+     aggregated export failed first with an explicit `fatal:`; the folder was created and re-run.
+  2. The first Phase B attempt returned only its header line through the terminal capture, with no
+     pass/fail sentinel. The absence was NOT read as an outcome; the run was repeated with the output
+     written to files, which §11 requires in any case.
+- Open issues: none against this activity's own files. Recorded limit: regenerating CAPABILITIES.md
+  becomes correct-but-not-final if the `origin/main` divergence were ever merged, because those
+  commits add another `docs/bench-results/` folder.
+
 ## Known working-tree exceptions
 
 - One local exception exists in the working tree: a file not pertinent to the project, excluded
@@ -454,6 +528,18 @@ Last update: 2026-12-24 — A.19 (backup level 2 activated for release content: 
   deleted) — see the activity section above.
 
 ## Revision history
+
+- 2026-12-24: controlled update A.21 — docs-regeneration activity recorded: branch
+  `work/v0.2.37/docs-regeneration`, BASE b0a5142b89a573463717424d251349d09b2e9438, HEAD
+  eb9ebbd70c6b3863aa7a795537cb11131309b154. Two files / 4 insertions(+) / 3 deletions(-), both
+  written by the repository's own generators with no manual edit: `docs/CAPABILITIES.md` (v0.2.36
+  data advanced to v0.2.37 data) and `docs/bench-results/README.md` (index regenerated; one row
+  added for the already-tracked folder 2026-12-16-rdna23-rx-6900-xt, 183 to 184 folders, 2610 to
+  2612 files). Three patches archived with SHA256 and the §8 verifications. Phase B (`--only docs`):
+  the `docs` step PASSES with 7 sub-checks and 0 failed, closing the two failures recorded at A.15
+  and A.17. Perimeter gate applied after each generator run. D14 respected: no benchmark report was
+  audited, modified or technically evaluated. Integration Phase C awaits separate authorization;
+  the full check required by AGENTS.md before a merge is a separate step.
 
 - 2026-12-24: controlled update A.19 — backup level 2 activated for release content: `rel/v0.2.37`
   pushed to `origin` as a new branch at 27ed173423916d5bb79d14fd85bd8ca88c8a4dfb (19 fork commits
