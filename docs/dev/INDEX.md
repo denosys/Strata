@@ -3,8 +3,8 @@
 Protocol: GIT-WORKFLOW C2.5 r5 (materialized: GIT-WORKFLOW.md v1.0 at the repository root, WS-B).
 This file is the official registry. External resilience copy: external local archive
 (identity verified by SHA256 at every synchronization).
-Last update: 2026-12-23 — A.15 (WS-A Phase C integration registered; Phase B re-executed on the pre-merge
-  rel/v0.2.37 tree with results and artifact SHA256; docs failures and backend build gaps documented).
+Last update: 2026-12-24 — A.16 (multi-tool-pointers SELECTIVELY integrated: CLAUDE.md cherry-picked onto
+  rel/v0.2.37; the AGENTS.md commit deliberately not integrated, its function already covered by 655257db2).
 
 ## Rules for this registry
 
@@ -220,7 +220,9 @@ Last update: 2026-12-23 — A.15 (WS-A Phase C integration registered; Phase B r
 
 ### multi-tool-pointers (v0.2.37) — §16 multi-tool entry pointers
 
-- Status: saved and archived — integration pending (Phase C requires separate authorization).
+- Status: **partially integrated** — selective Phase C executed 2026-12-24 under separate authorization:
+  only the CLAUDE.md commit was cherry-picked onto `rel/v0.2.37`; the AGENTS.md commit was deliberately
+  NOT integrated. Task branch and archived patches untouched.
 - Branch: `work/v0.2.37/multi-tool-pointers` (created from `rel/v0.2.37`; linear history).
 - BASE (immutable): `1b24353860bc35aadd6d7498186e668358502ea4` (= tip of `rel/v0.2.37` at creation).
 - Commits (2, linear):
@@ -249,9 +251,29 @@ Last update: 2026-12-23 — A.15 (WS-A Phase C integration registered; Phase B r
     verifications: `git apply --stat` = 2 files, 24 insertions (CLAUDE.md 15 + AGENTS.md 9);
     `git apply --check --reverse` from the task HEAD with a clean tree = exit 0.
 - Build/test: not executed — documentation-only activity, no code changes (recorded explicitly per §6).
-- Integration: Phase C (merge --no-ff into `rel/v0.2.37` + §9 merge archival) awaits separate
-  authorization. Task branch kept (not deleted).
-- Open issues: none.
+- Integration: **selective Phase C, executed 2026-12-24 under separate authorization** — deliberately
+  NOT the §11 merge-of-the-whole-task-branch form. Reason: commit 655257db2cbad7bad355eab92c25f89dc4c31cc9
+  (2026-12-24, committed directly on `rel/v0.2.37` under §16/§17 tier T2) added a fork-local protocol
+  and operational memory section to AGENTS.md at lines 17-33, which already covers the pointer function
+  of `ba4473bfc`; integrating both would have placed two overlapping fork-local sections on the
+  integration branch. Selective integration of chosen commits is provided for by §10 and §15.
+  - Integrated — `95fe17a7a289321fe65eb936fe2de960dcb6a04b` (CLAUDE.md), cherry-picked with `-x` onto
+    `rel/v0.2.37` as `874bac5fe02784b1bc1561c01a85d2e096d9cb9d`, single parent
+    `655257db2cbad7bad355eab92c25f89dc4c31cc9`. Verified: `git diff --numstat 655257db2… 874bac5fe…`
+    = `15  0  CLAUDE.md` — one file only, AGENTS.md untouched. Message body carries the tracking line
+    "(cherry picked from commit 95fe17a7a289321fe65eb936fe2de960dcb6a04b)". Author date preserved
+    (2026-12-23 01:39:17 +0100). No conflicts.
+  - NOT integrated — `ba4473bfcd9a153d4e7c79c6afcbac79d1c50fa5` (AGENTS.md fork-local block, 9
+    additions). Function covered by 655257db2 above. The commit stays on the task branch; nothing was
+    rewritten or rebased.
+  - Pre-condition checked before the cherry-pick: `git show --numstat 95fe17a7a…` = `15  0  CLAUDE.md`
+    with parent `1b2435386…` (= the registered BASE), confirming the commit touches CLAUDE.md only.
+  - Task-branch integrity proven, not assumed: `rev-parse work/v0.2.37/multi-tool-pointers` returned
+    `ba4473bfcd9a153d4e7c79c6afcbac79d1c50fa5` both before and after the cherry-pick. All five
+    archived patch SHA256 values above are unchanged and remain valid.
+  - Working tree after: state 2, only the registered untracked exception.
+- Open issues: the AGENTS.md block of this activity is intentionally left unintegrated. If the section
+  added by 655257db2 is ever removed from AGENTS.md, `ba4473bfc` becomes relevant again.
 
 ### connectivity-check (v0.2.37) — WS-D publication rehearsal (D.6)
 
@@ -315,13 +337,21 @@ Last update: 2026-12-23 — A.15 (WS-A Phase C integration registered; Phase B r
   outside this repository (local archive). The current environment remains in use, unchanged.
 - WS-B (GIT-WORKFLOW.md manual): completed and integrated (merge 21427c791 into `rel/v0.2.37`,
   2026-12-23; task branch kept — see activity section above).
-- Multi-tool entry pointers (GIT-WORKFLOW.md §16): completed and archived on
-  `work/v0.2.37/multi-tool-pointers` (new CLAUDE.md + fork-local AGENTS.md section, 2 commits);
-  integration Phase C awaits separate authorization — see activity section above.
+- Multi-tool entry pointers (GIT-WORKFLOW.md §16): **selectively integrated** 2026-12-24 —
+  CLAUDE.md cherry-picked onto `rel/v0.2.37` as 874bac5fe; the AGENTS.md fork-local block was
+  deliberately not integrated (its function is already covered by commit 655257db2). Task branch kept,
+  archived patches untouched — see activity section above.
 - WS-C (fork public branding): pending (both dependencies, WS-A and D.5, are now complete; open for scoping).
 
 ## Revision history
 
+- 2026-12-24: controlled update A.16 — multi-tool-pointers SELECTIVELY integrated: CLAUDE.md
+  cherry-picked with -x onto `rel/v0.2.37` as 874bac5fe02784b1bc1561c01a85d2e096d9cb9d (parent
+  655257db2…, content `15  0  CLAUDE.md`, no conflicts, author date preserved). The AGENTS.md commit
+  ba4473bfc was deliberately NOT integrated: commit 655257db2 (2026-12-24, direct on `rel/v0.2.37`
+  under §16/§17 tier T2) already added a fork-local protocol and operational memory section to
+  AGENTS.md, so integrating both would duplicate the pointer function. Task-branch SHA unchanged
+  before and after; all five archived patch SHA256 values remain valid.
 - 2026-12-23: controlled update A.15 — WS-A Phase C integration recorded: merge ddae6d969349e298d3f9ff91928f9b1fc0733e9a
   into `rel/v0.2.37` (parents 66986d23d… and 4ce97d91d…); §9 merge diffs archived with SHA256. Phase B re-executed on
   the pre-merge rel tree (2026-12-23 21:31): 1 passed / 1 failed / 12 not run of 14, exit code 1 observed, Gate 0 and
