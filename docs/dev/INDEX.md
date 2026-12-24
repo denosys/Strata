@@ -3,8 +3,8 @@
 Protocol: GIT-WORKFLOW C2.5 r5 (materialized: GIT-WORKFLOW.md v1.0 at the repository root, WS-B).
 This file is the official registry. External resilience copy: external local archive
 (identity verified by SHA256 at every synchronization).
-Last update: 2026-12-24 — A.18 (WS-C Phase C integration recorded: merge 9c568b470 into
-  rel/v0.2.37; §9 archival of both parent diffs, including the legitimately empty vs-p2).
+Last update: 2026-12-24 — A.19 (backup level 2 activated for release content: `rel/v0.2.37`
+  pushed to origin as a new branch at 27ed17342…, verified additive; `main` untouched).
 
 ## Rules for this registry
 
@@ -413,10 +413,19 @@ Last update: 2026-12-24 — A.18 (WS-C Phase C integration recorded: merge 9c568
 ## Backup level
 
 - Active: level 1 — local archive `C:\Strata-archive` (volume C:; does NOT protect against
-  volume failure).
-- Levels 2 (GitHub remote) and 3 (independent copy): not yet active for release content; publication
-  capability proven by the WS-D rehearsal (D.6: test branch live on origin, `main` untouched). Full
-  Level 2 activation requires separate authorization.
+  volume failure) — and, as of 2026-12-24, **level 2 for release content**.
+- Level 2 activated 2026-12-24 under separate authorization: `rel/v0.2.37` pushed to `origin` as a
+  **new** branch at `27ed173423916d5bb79d14fd85bd8ca88c8a4dfb`, carrying the 19 fork commits that
+  existed only on volume C:. Single explicit refspec `rel/v0.2.37:refs/heads/rel/v0.2.37`, no force.
+  Verified additive by comparing the full remote head list before and after: 17 heads before, 18
+  after, **all 17 previous refs unchanged at the same SHA**, the only addition being `rel/v0.2.37`.
+  `main` remains at `6528c057f375996fe382d3d3905b7cb2e5b98751`; the default branch was not changed
+  and no remote history was altered. A `--dry-run` preceded the push and reported `* [new branch]`.
+- Level 3 (independent copy): still not active; any transfer of historical material to another volume
+  or NAS requires explicit authorization (§13).
+- Not published, still pending separate authorization: task branches (`cline/registered-host-pages-
+  v0.2.37`, `work/v0.2.37/fork-branding`, `work/v0.2.37/git-workflow-doc`,
+  `work/v0.2.37/multi-tool-pointers`), the annotated `v0.2.37` tag, and any change to `main`.
 - GitHub connection: COMPLETE and verified (WS-D D.1–D.6) — remote `origin` configured toward the
   public fork, authentication verified, push capability proven by D.6.3 (single explicit refspec);
   operational security details are private documentation outside this repository.
@@ -446,6 +455,12 @@ Last update: 2026-12-24 — A.18 (WS-C Phase C integration recorded: merge 9c568
 
 ## Revision history
 
+- 2026-12-24: controlled update A.19 — backup level 2 activated for release content: `rel/v0.2.37`
+  pushed to `origin` as a new branch at 27ed173423916d5bb79d14fd85bd8ca88c8a4dfb (19 fork commits
+  that existed only locally), single explicit refspec, no force, preceded by `--dry-run`. Verified
+  additive against the full remote head list captured before and after: 17 → 18 heads, all 17
+  previous refs unchanged, `main` untouched at 6528c057f…, default branch unchanged. Task branches,
+  the `v0.2.37` tag and any change to `main` remain unpublished pending separate authorization.
 - 2026-12-24: controlled update A.18 — WS-C Phase C integration recorded: merge
   9c568b4705ed6ec18adc666356de805268db38f5 into `rel/v0.2.37` (parents 55daaba16… and cfb51cd8f…),
   ort strategy, no conflicts, 4 files / 267(+) / 3(−). §9 merge diffs archived with SHA256. The
