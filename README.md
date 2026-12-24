@@ -8,6 +8,15 @@
 <h3 align="center">Run powerful AI on your own computer.</h3>
 <p align="center">Chat, code and work with images, locally.</p>
 
+> [!IMPORTANT]
+> **This is a fork.** [denosys/Strata](https://github.com/denosys/Strata) is a downstream fork
+> of [Strata](https://github.com/Niko1221/Strata). It carries work on the `v0.2.37` release
+> line, including a pinned-memory fallback for the HIP backend in Hyper-V GPU-PV guests, and
+> records that work under a public protocol and registry. Details, and what has and has not been
+> verified: **[docs/FORK.md](docs/FORK.md)**. Models, hardware, installation and the full
+> documentation remain upstream's, and the support links below belong to upstream, not to this
+> fork.
+
 <p align="center">
   <a href="#models">Models</a> · <a href="#install"><b>Install</b></a> ·
   <a href="#hardware">Hardware</a> · <a href="#tools">Tools</a> ·
