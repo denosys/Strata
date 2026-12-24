@@ -3,8 +3,8 @@
 Protocol: GIT-WORKFLOW C2.5 r5 (materialized: GIT-WORKFLOW.md v1.0 at the repository root, WS-B).
 This file is the official registry. External resilience copy: external local archive
 (identity verified by SHA256 at every synchronization).
-Last update: 2026-12-24 — A.16 (multi-tool-pointers SELECTIVELY integrated: CLAUDE.md cherry-picked onto
-  rel/v0.2.37; the AGENTS.md commit deliberately not integrated, its function already covered by 655257db2).
+Last update: 2026-12-24 — A.17 (WS-C fork-branding saved on its task branch, archived and
+  Phase-B-verified with the full check; integration pending Phase C authorization).
 
 ## Rules for this registry
 
@@ -298,6 +298,69 @@ Last update: 2026-12-24 — A.16 (multi-tool-pointers SELECTIVELY integrated: CL
 - Working tree after rehearsal: state 2 (clean except the documented exception).
 - Open issues: none.
 
+### fork-branding (v0.2.37) — WS-C: fork public identity
+
+- Status: saved on the task branch, archived and Phase-B-verified (full check executed) — integration
+  pending (Phase C requires separate authorization).
+- Branch: `work/v0.2.37/fork-branding` (created from `rel/v0.2.37`; linear history per §3.1).
+- BASE (immutable): `55daaba1635a91388f344ab731205b509c964c3c` (= tip of `rel/v0.2.37` at creation,
+  the A.16 commit).
+- HEAD: 23ee1641a5e45ff461f67b9c7c192e7b4feee5e2 (single parent = BASE;
+  author/committer: denosys <52093139+denosys@users.noreply.github.com>, 2026-12-24 11:06:28 +0100;
+  subject: "docs: add fork identity page and fork notice (WS-C)").
+- Files (3; 191 insertions, 0 deletions):
+  - `README.md` (modified, 9 additions) — fork notice as a GitHub `IMPORTANT` alert, placed after the
+    tagline and before the navigation links. The upstream header, badges, sponsor links and
+    translations are untouched; no upstream line was removed.
+  - `docs/FORK.md` (new, 181 lines) — the fork identity page.
+  - `docs/README.md` (modified, 1 addition) — one line under "Developers and contributors".
+- Editorial constraints taken from the repository's own documentation rules (`docs/README.md`
+  rr. 59–78): "The public READMEs stay short" (the notice is 8 lines); every page carries a Purpose
+  line; every measurement is labelled `> **Measured on:**` directly above its table.
+- Volatile data is deliberately kept out of the public page. It states the *practices* (a step that
+  could not run is recorded as "not run", never as passed) and points to this registry for the
+  instances, so the page does not rot as the registry advances. It carries a "Last reviewed" line
+  with its date and registry entry.
+- Scope limit recorded on the page itself: it documents the `v0.2.37` release line only and states
+  that it is not a history of the fork. The protocol file names a historical branch, and work based
+  on other upstream revisions is not recorded in this registry, so the page does not describe it.
+- Patches archived (3 files; existence/size/SHA256 verified; non-overwrite rule applied; the
+  `fork-branding` directory did not exist and was created):
+  - per-commit\individual\23ee1641a5e45ff461f67b9c7c192e7b4feee5e2\0001-docs-add-fork-identity-page-and-fork-notice-WS-C.patch
+    — 11,975 bytes — SHA256 D402A3E3EDEB73FD1DBAE9E96F859AD04F8AEEBCFDC49178D3A4EF5898C0142D
+  - per-commit\series\55daaba16-23ee1641a\0001-docs-add-fork-identity-page-and-fork-notice-WS-C.patch
+    — 11,975 bytes — SHA256 D402A3E3EDEB73FD1DBAE9E96F859AD04F8AEEBCFDC49178D3A4EF5898C0142D
+    (byte-identical to the individual patch: same single commit, same options — expected)
+  - aggregated\fork-branding-aggregated-55daaba16_23ee1641a.patch
+    — 11,334 bytes — SHA256 D0724956E8BF0A773021E0CBF246CAA6DDC15CD4CC5C16BF050214466B453039
+    verifications: `git apply --stat` = 3 files, 191 insertions(+), matches the commit;
+    `git apply --check --reverse` from the task HEAD with a clean tree = PASS (exit 0).
+- Build/test (Phase B, executed 2026-12-24 by the operator, scratch `wsC-phaseB-20261224-113134`):
+  `python tools/check` — **1 passed / 1 failed / 12 not run (of 14), overall exit code 1 (observed)**.
+  Gate 0 = OK; final gate = OK (working tree unchanged).
+  - PASSED (1): `cmake-cpu` — 272 passed, 0 failed, 5 skipped, 355.9 s.
+  - FAILED (1): `docs` — 5 sub-checks passed, 2 failed, 63.3 s: `capability table (exit 1)` and
+    `bench results index (exit 1)` — the same two sub-checks recorded at A.15, with the same messages.
+  - NOT RUN (12), recorded as "not run", never as "passed" (§11): cmake-metal (macOS only),
+    cuda-compile (no CUDA toolkit), hip-compile (no ROCm/HIP SDK detected), py-tests, py-serve,
+    py-tools, snapshot, app-gate (pytest not installed), py-optional (torch not installed),
+    host-typecheck, host-test, host-build (Node.js not on PATH).
+  - Directly relevant to this activity: the `links` sub-check reports **151 current pages, all local
+    links resolve**. The +2 over the 149 recorded at A.15 are `CLAUDE.md` (cherry-picked as 874bac5fe
+    after that run) and `docs/FORK.md`. The new page is therefore covered by the full check, not only
+    by a targeted run.
+  - Archived artifacts (`C:\Strata-archive\logs\build\`); SHA256 computed by the agent on the
+    archived copies:
+    - check-20261224-113134.log           — 3,132 bytes — SHA256 086A1C996CD861884EB99C676E947E939C04806114E8611B26C17ADEA5DFDD0E
+    - check-20261224-113134.json          — 4,299 bytes — SHA256 92DA55FA4B5ECE00F848C58F791F7FE58E78D940FEB2E302CFD96645EDFF39C8
+    - check-20261224-113134-docs.log      — 1,545 bytes — SHA256 6AE5B674CEC8D5B72F2F47CA10033913DF4BF3208762C94EBF06B38B4DE74950
+    - check-20261224-113134-cmake-cpu.log — 93,515 bytes — SHA256 CBB64966EF0DE1AF0C9FED30C15B85916BDC54CFDBE1CE29BE1290839CB9EA97
+  - This activity touches documentation only; no engine code is changed, so the 12 "not run" steps
+    carry no additional risk beyond the documentation checks that did run.
+- Open issues: none against this activity's own files. The two failing `docs` sub-checks are
+  pre-existing and unrelated to these 3 files; their evidence is recorded under `registered-host-pages`
+  (A.15). They are not fixed here.
+
 ## Known working-tree exceptions
 
 - One local exception exists in the working tree: a file not pertinent to the project, excluded
@@ -341,10 +404,20 @@ Last update: 2026-12-24 — A.16 (multi-tool-pointers SELECTIVELY integrated: CL
   CLAUDE.md cherry-picked onto `rel/v0.2.37` as 874bac5fe; the AGENTS.md fork-local block was
   deliberately not integrated (its function is already covered by commit 655257db2). Task branch kept,
   archived patches untouched — see activity section above.
-- WS-C (fork public branding): pending (both dependencies, WS-A and D.5, are now complete; open for scoping).
+- WS-C (fork public branding): content saved on `work/v0.2.37/fork-branding` (2026-12-24), archived and
+  Phase-B-verified with the full check; integration Phase C awaits separate authorization — see the
+  activity section above.
 
 ## Revision history
 
+- 2026-12-24: controlled update A.17 — WS-C fork-branding recorded: branch `work/v0.2.37/fork-branding`,
+  BASE 55daaba16…, HEAD 23ee1641a…, 3 files (README.md +9, docs/FORK.md new 181 lines, docs/README.md +1),
+  191 insertions / 0 deletions. Three patches archived with SHA256 and §8 verifications. Phase B executed
+  in full by the operator (2026-12-24): 1 passed / 1 failed / 12 not run of 14, exit code 1 observed,
+  Gate 0 and final gate OK; the `links` sub-check reports 151 current pages with all links resolving,
+  which covers the new page inside the full check. The two failing docs sub-checks are the same
+  pre-existing ones recorded at A.15 and are not fixed here. Integration Phase C awaits separate
+  authorization.
 - 2026-12-24: controlled update A.16 — multi-tool-pointers SELECTIVELY integrated: CLAUDE.md
   cherry-picked with -x onto `rel/v0.2.37` as 874bac5fe02784b1bc1561c01a85d2e096d9cb9d (parent
   655257db2…, content `15  0  CLAUDE.md`, no conflicts, author date preserved). The AGENTS.md commit
