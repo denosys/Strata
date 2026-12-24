@@ -14,6 +14,23 @@ compatible pack that fits the selected model and hardware. ISTA-DASLab is the de
 memory-saving fallback and is currently slower. Honor an explicit user choice. This is recommendation policy;
 existing executable defaults may differ, so inspect the plan and choose the family explicitly.
 
+## Fork-local protocol and operational memory (Strata fork)
+
+Read `GIT-WORKFLOW.md` at the root and `docs/dev/INDEX.md`, the development registry,
+before changing anything here. If either is unavailable, report it and stop before any
+Git operation. Do not reconstruct procedures from memory.
+
+`docs/dev/INDEX.md` holds the project technical state: releases, activities with their
+immutable BASE and HEAD SHAs, archived patches with SHA256 values, build and test results,
+open issues.
+
+Private operational material lives outside the repository, in the local archive
+`C:\Strata-archive` (GIT-WORKFLOW.md §18). At the start of every session, and after any
+context compaction, read `C:\Strata-archive\OPERATIONAL-MEMORY.md` first. It indexes
+`DEFERRED-ACTIVITIES.md` — work registered but not authorized — and `AGENT-LESSONS.md`,
+which records command semantics, fail-safe scripting rules and the defects seen in this
+working environment.
+
 Strata has three parts:
 
 - **The app** (`app/desktop`, the Tauri shell; `app/host`, the Node host and the web UI). It is for people who do
