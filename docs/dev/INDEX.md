@@ -3,8 +3,8 @@
 Protocol: GIT-WORKFLOW C2.5 r5 (materialized: GIT-WORKFLOW.md v1.0 at the repository root, WS-B).
 This file is the official registry. External resilience copy: external local archive
 (identity verified by SHA256 at every synchronization).
-Last update: 2026-12-24 — A.17 (WS-C fork-branding saved on its task branch, archived and
-  Phase-B-verified with the full check; integration pending Phase C authorization).
+Last update: 2026-12-24 — A.18 (WS-C Phase C integration recorded: merge 9c568b470 into
+  rel/v0.2.37; §9 archival of both parent diffs, including the legitimately empty vs-p2).
 
 ## Rules for this registry
 
@@ -19,7 +19,7 @@ Last update: 2026-12-24 — A.17 (WS-C fork-branding saved on its task branch, a
 
 | Release | SHA | Tag | Probable base for `main` | Notes |
 |---|---|---|---|---|
-| v0.2.37 | 7c98495a367b22cd968bb46f0a474058dbaf377b | missing (backfill pending separate authorization) | TBD | `rel/v0.2.37` created (A.4) at fb1ebd9caac85884f23b2159d78e2c4404947159 (base + initial registry commit A.4-b); advanced by registry docs commits (A.9 → 64e21295c4211c4ef7eff48e5347be34c9ae219c, A.10 → 531dd19f582c2d2db61d7ced6dadb9f1f45f058d, A.11 → 79c7dadb80db4f571dcd1047d5e47d45687877e7) and by the WS-B integration merge 21427c791b98b18834e15a751305b6ce2c0e6063 and by the WS-A integration merge ddae6d969349e298d3f9ff91928f9b1fc0733e9a; advances with each registry docs commit |
+| v0.2.37 | 7c98495a367b22cd968bb46f0a474058dbaf377b | missing (backfill pending separate authorization) | TBD | `rel/v0.2.37` created (A.4) at fb1ebd9caac85884f23b2159d78e2c4404947159 (base + initial registry commit A.4-b); advanced by registry docs commits (A.9 → 64e21295c4211c4ef7eff48e5347be34c9ae219c, A.10 → 531dd19f582c2d2db61d7ced6dadb9f1f45f058d, A.11 → 79c7dadb80db4f571dcd1047d5e47d45687877e7) and by the WS-B integration merge 21427c791b98b18834e15a751305b6ce2c0e6063 and by the WS-A integration merge ddae6d969349e298d3f9ff91928f9b1fc0733e9a and by the WS-C integration merge 9c568b4705ed6ec18adc666356de805268db38f5; advances with each registry docs commit |
 
 ## Activities
 
@@ -300,14 +300,20 @@ Last update: 2026-12-24 — A.17 (WS-C fork-branding saved on its task branch, a
 
 ### fork-branding (v0.2.37) — WS-C: fork public identity
 
-- Status: saved on the task branch, archived and Phase-B-verified (full check executed) — integration
-  pending (Phase C requires separate authorization).
+- Status: **integrated** (Phase C executed 2026-12-24 under separate authorization); task branch kept
+  (not deleted). Phase B was verified with the full check before integration.
 - Branch: `work/v0.2.37/fork-branding` (created from `rel/v0.2.37`; linear history per §3.1).
 - BASE (immutable): `55daaba1635a91388f344ab731205b509c964c3c` (= tip of `rel/v0.2.37` at creation,
   the A.16 commit).
-- HEAD: 23ee1641a5e45ff461f67b9c7c192e7b4feee5e2 (single parent = BASE;
-  author/committer: denosys <52093139+denosys@users.noreply.github.com>, 2026-12-24 11:06:28 +0100;
-  subject: "docs: add fork identity page and fork notice (WS-C)").
+- Commits on the task branch (2, linear):
+  - `23ee1641a5e45ff461f67b9c7c192e7b4feee5e2` — "docs: add fork identity page and fork notice (WS-C)"
+    (single parent = BASE; author/committer: denosys <52093139+denosys@users.noreply.github.com>,
+    2026-12-24 11:06:28 +0100). This is the activity's content HEAD and the head the archived
+    patches describe.
+  - `cfb51cd8f81d94e11ee29cfe66e90b82f439cea7` — "docs: record WS-C fork-branding in dev registry
+    (A.17, protocol C2.5 r5)" (single parent = the commit above). This is the branch tip and merge
+    parent 2. Its SHA could not be recorded inside A.17 itself — a file cannot contain the hash of
+    the commit that carries it — so A.18 records it here.
 - Files (3; 191 insertions, 0 deletions):
   - `README.md` (modified, 9 additions) — fork notice as a GitHub `IMPORTANT` alert, placed after the
     tagline and before the navigation links. The upstream header, badges, sponsor links and
@@ -357,6 +363,36 @@ Last update: 2026-12-24 — A.17 (WS-C fork-branding saved on its task branch, a
     - check-20261224-113134-cmake-cpu.log — 93,515 bytes — SHA256 CBB64966EF0DE1AF0C9FED30C15B85916BDC54CFDBE1CE29BE1290839CB9EA97
   - This activity touches documentation only; no engine code is changed, so the 12 "not run" steps
     carry no additional risk beyond the documentation checks that did run.
+- Integration (Phase C, executed 2026-12-24 under separate authorization): merge --no-ff of
+  `work/v0.2.37/fork-branding` into `rel/v0.2.37`; merge commit 9c568b4705ed6ec18adc666356de805268db38f5,
+  parents 55daaba1635a91388f344ab731205b509c964c3c (rel pre-merge) and
+  cfb51cd8f81d94e11ee29cfe66e90b82f439cea7 (task tip); ort strategy, clean merge (no conflicts),
+  2026-12-24 13:04:10 +0100; 4 files changed, 267 insertions(+), 3 deletions(-). Task branch kept
+  (not deleted).
+  §9 merge archival (existence/size/SHA256 verified):
+  - merges\9c568b470-vs-p1.patch — 19,649 bytes — SHA256
+    869DC10B5977D10298240E046D0FF76E12B5CEC4F6F11DB98D4AF4F6FF0C40EF
+    (diff M^1 M: 4 files, 267 insertions(+), 3 deletions(-); `git apply --stat` on the archived copy
+    matches the merge output)
+  - merges\9c568b470-vs-p2.patch — **0 bytes** — SHA256
+    E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855
+  **The empty vs-p2 is a successful generation whose result is empty, not a failed generation.** Two
+  independent proofs:
+  - the tree of the merge commit and the tree of parent 2 have the **same SHA**,
+    `5c3b3693397ff3a23889710bd3b2ebc830335c7b`, while parent 1's tree is
+    `d20d6d7a02b598de5430afc858055d1a990668af`. When two trees are identical, the diff between them
+    is empty by definition;
+  - the archived file's SHA256 is the well-known SHA-256 constant of the empty string, which
+    confirms the file holds exactly zero bytes rather than being truncated or corrupt.
+  Cause: parent 1 was an ancestor of parent 2. The task branch was cut from `55daaba16` and
+  `rel/v0.2.37` had not advanced since, so there were no divergent release-side changes to merge.
+  The --no-ff merge commit exists as §11 prescribes; the integration itself was trivial.
+  **Explicit deviation from §8.** §8 requires "existence, size > 0 and SHA256" for every produced
+  file and states that a generation is not successful without these checks. The vs-p2 artifact has
+  size 0. The requirement's purpose — catching a failed or corrupt generation — is met, because the
+  emptiness is proven from two independent directions above; its letter is not. Recorded as a
+  deviation rather than resolved silently. C2.5 r5 does not cover this case (a merge whose parent 1
+  is an ancestor of parent 2); the protocol was not modified.
 - Open issues: none against this activity's own files. The two failing `docs` sub-checks are
   pre-existing and unrelated to these 3 files; their evidence is recorded under `registered-host-pages`
   (A.15). They are not fixed here.
@@ -404,12 +440,20 @@ Last update: 2026-12-24 — A.17 (WS-C fork-branding saved on its task branch, a
   CLAUDE.md cherry-picked onto `rel/v0.2.37` as 874bac5fe; the AGENTS.md fork-local block was
   deliberately not integrated (its function is already covered by commit 655257db2). Task branch kept,
   archived patches untouched — see activity section above.
-- WS-C (fork public branding): content saved on `work/v0.2.37/fork-branding` (2026-12-24), archived and
-  Phase-B-verified with the full check; integration Phase C awaits separate authorization — see the
-  activity section above.
+- WS-C (fork public branding): **COMPLETE and integrated** (Phase C 2026-12-24, merge 9c568b470 into
+  `rel/v0.2.37`). Phase B executed with the full check before integration; task branch kept (not
+  deleted) — see the activity section above.
 
 ## Revision history
 
+- 2026-12-24: controlled update A.18 — WS-C Phase C integration recorded: merge
+  9c568b4705ed6ec18adc666356de805268db38f5 into `rel/v0.2.37` (parents 55daaba16… and cfb51cd8f…),
+  ort strategy, no conflicts, 4 files / 267(+) / 3(−). §9 merge diffs archived with SHA256. The
+  vs-p2 diff is **0 bytes and legitimately empty**: parent 1 was an ancestor of parent 2, so the
+  merge tree equals parent 2's tree (`5c3b3693397ff3a23889710bd3b2ebc830335c7b` for both) and the
+  archived file's SHA256 is the empty-string constant. Recorded as an explicit deviation from §8's
+  literal "size > 0" requirement — a successful generation with an empty result, not a failed one.
+  C2.5 r5 was not modified.
 - 2026-12-24: controlled update A.17 — WS-C fork-branding recorded: branch `work/v0.2.37/fork-branding`,
   BASE 55daaba16…, HEAD 23ee1641a…, 3 files (README.md +9, docs/FORK.md new 181 lines, docs/README.md +1),
   191 insertions / 0 deletions. Three patches archived with SHA256 and §8 verifications. Phase B executed
