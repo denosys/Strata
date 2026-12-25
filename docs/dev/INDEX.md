@@ -3,10 +3,9 @@
 Protocol: GIT-WORKFLOW C2.5 r5 (materialized: GIT-WORKFLOW.md v1.0 at the repository root, WS-B).
 This file is the official registry. External resilience copy: external local archive
 (identity verified by SHA256 at every synchronization).
-Last update: 2026-12-25 — A.20 (annotated tag `v0.2.37` created and published; fork branch
-  reduction 18 → 10 with 11 preservation tags; BASE→CUSTOM refs for the 0.2.36.1 and 0.2.42
-  release lines). This entry also corrects two statements that had gone stale: the Releases table
-  no longer calls the tag missing, and the "Not published" list no longer contains it.
+Last update: 2026-12-25 — A.21 (the working-tree exception was moved out of the repository; the
+  tree is now **state 1, clean**. A.20, earlier the same day, recorded the `v0.2.37` tag and the
+  branch reduction 18 → 10, and corrected two statements that had gone stale).
 
 ## Rules for this registry
 
@@ -406,14 +405,22 @@ tag. Recorded so that the two are never conflated.
 
 ## Known working-tree exceptions
 
-- One local exception exists in the working tree: a file not pertinent to the project, excluded
-  from every commit, never committed, never modified, never deleted; `.gitignore` untouched.
-  Its identity is deliberately not recorded in this public registry. Documented 2026-12-22.
+- **None.** The working tree is clean (state 1).
+- The single exception that existed from 2026-12-22 to 2026-12-25 was an untracked local file not
+  pertinent to the project, never committed and never modified. **It was moved out of the
+  repository on 2026-12-25** to the local archive, with its SHA256 verified identical on both sides
+  before the original was removed (`D086CB49CCE9E90D5DC226A93BBE9AABE67EE4C13259636CAA6822F53A57D3BC`,
+  160112 bytes). Its identity is deliberately not recorded in this public registry (§18).
+  `.gitignore` and `.git/info/exclude` were **not** touched: the file left the tree, it was not
+  excluded from it.
 
 ## Working-tree state (GIT-WORKFLOW.md §7)
 
-- Current: state 2 — clean except the documented exception (since the A.6 safeguard commit).
-- Previous: state 3 — "activity in progress to be secured" (census of 2026-12-22 recorded above;
+- **Current: state 1 — clean, empty output.** Reached 2026-12-25, the first time since the registry
+  was opened. Every gate that previously had to account for one untracked entry now sees a clean
+  tree, and a gate written to *require* that entry would fail on a healthy tree.
+- Previous: state 2 — clean except the documented exception (since the A.6 safeguard commit).
+- Before that: state 3 — "activity in progress to be secured" (census of 2026-12-22 recorded above;
   branch `cline/registered-host-pages-v0.2.37` @ `7c98495a3`). Reserved exclusively for that
   recovery; the census is preserved in this registry's git history (commit fb1ebd9ca).
 
@@ -468,6 +475,18 @@ tag. Recorded so that the two are never conflated.
   deleted) — see the activity section above.
 
 ## Revision history
+
+- 2026-12-25: controlled update A.21 — the working-tree exception was moved out of the repository,
+  and the tree reached **state 1** for the first time. The untracked local file (identity withheld
+  per §18, 160112 bytes) was copied to the local archive, its SHA256 verified identical on both
+  sides — `D086CB49CCE9E90D5DC226A93BBE9AABE67EE4C13259636CAA6822F53A57D3BC` — and only then was
+  the original removed. **Nothing was excluded instead of moved:** `.gitignore` and
+  `.git/info/exclude` were not touched, so no local-only rule now hides anything.
+  Two consequences recorded because they change how gates must be written: *"Known working-tree
+  exceptions" is now empty*, and a gate that requires that entry to be present **would fail on a
+  healthy tree**. This closes deferred activity C; its dependency on activity B (recovering the
+  toolchain install procedure) is satisfied independently — that procedure is now documented and
+  was exercised successfully, so the file is no longer the only source for it.
 
 - 2026-12-25: controlled update A.20 — tag and branch state recorded; two stale statements corrected.
   **Tag `v0.2.37`**: created as an annotated tag on `7c98495a367b22cd968bb46f0a474058dbaf377b`,
