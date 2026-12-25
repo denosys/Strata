@@ -3,8 +3,10 @@
 Protocol: GIT-WORKFLOW C2.5 r5 (materialized: GIT-WORKFLOW.md v1.0 at the repository root, WS-B).
 This file is the official registry. External resilience copy: external local archive
 (identity verified by SHA256 at every synchronization).
-Last update: 2026-12-24 — A.19 (backup level 2 activated for release content: `rel/v0.2.37`
-  pushed to origin as a new branch at 27ed17342…, verified additive; `main` untouched).
+Last update: 2026-12-25 — A.20 (annotated tag `v0.2.37` created and published; fork branch
+  reduction 18 → 10 with 11 preservation tags; BASE→CUSTOM refs for the 0.2.36.1 and 0.2.42
+  release lines). This entry also corrects two statements that had gone stale: the Releases table
+  no longer calls the tag missing, and the "Not published" list no longer contains it.
 
 ## Rules for this registry
 
@@ -19,7 +21,12 @@ Last update: 2026-12-24 — A.19 (backup level 2 activated for release content: 
 
 | Release | SHA | Tag | Probable base for `main` | Notes |
 |---|---|---|---|---|
-| v0.2.37 | 7c98495a367b22cd968bb46f0a474058dbaf377b | missing (backfill pending separate authorization) | TBD | `rel/v0.2.37` created (A.4) at fb1ebd9caac85884f23b2159d78e2c4404947159 (base + initial registry commit A.4-b); advanced by registry docs commits (A.9 → 64e21295c4211c4ef7eff48e5347be34c9ae219c, A.10 → 531dd19f582c2d2db61d7ced6dadb9f1f45f058d, A.11 → 79c7dadb80db4f571dcd1047d5e47d45687877e7) and by the WS-B integration merge 21427c791b98b18834e15a751305b6ce2c0e6063 and by the WS-A integration merge ddae6d969349e298d3f9ff91928f9b1fc0733e9a and by the WS-C integration merge 9c568b4705ed6ec18adc666356de805268db38f5; advances with each registry docs commit |
+| v0.2.37 | 7c98495a367b22cd968bb46f0a474058dbaf377b | **v0.2.37** — annotated, object `04cb013f85b7b16e9db20a77bb210a927323b87d`, dereferences to the commit above | TBD | `rel/v0.2.37` created (A.4) at fb1ebd9caac85884f23b2159d78e2c4404947159 (base + initial registry commit A.4-b); advanced by registry docs commits (A.9 → 64e21295c4211c4ef7eff48e5347be34c9ae219c, A.10 → 531dd19f582c2d2db61d7ced6dadb9f1f45f058d, A.11 → 79c7dadb80db4f571dcd1047d5e47d45687877e7) and by the WS-B integration merge 21427c791b98b18834e15a751305b6ce2c0e6063 and by the WS-A integration merge ddae6d969349e298d3f9ff91928f9b1fc0733e9a and by the WS-C integration merge 9c568b4705ed6ec18adc666356de805268db38f5; advances with each registry docs commit |
+
+The tag `v0.2.37` identifies the **upstream** release commit — the fork's base — and **not** the tip of
+the fork's release line. Checking out `v0.2.37` reproduces the upstream state, not the content of
+`rel/v0.2.37`. The fork's release content is carried by `rel/v0.2.37` and is not reachable through this
+tag. Recorded so that the two are never conflated.
 
 ## Activities
 
@@ -425,7 +432,14 @@ Last update: 2026-12-24 — A.19 (backup level 2 activated for release content: 
   or NAS requires explicit authorization (§13).
 - Not published, still pending separate authorization: task branches (`cline/registered-host-pages-
   v0.2.37`, `work/v0.2.37/fork-branding`, `work/v0.2.37/git-workflow-doc`,
-  `work/v0.2.37/multi-tool-pointers`), the annotated `v0.2.37` tag, and any change to `main`.
+  `work/v0.2.37/multi-tool-pointers`, `work/v0.2.37/docs-regeneration`), and any change to `main`.
+  **The annotated `v0.2.37` tag is no longer in this list**: it was created and published on
+  2026-12-25 under separate authorization (A.20).
+- Published 2026-12-25 (A.20), both verified additive against the full remote ref list captured
+  before and after — 18 heads unchanged at the same SHAs, `main` untouched at
+  `6528c057f375996fe382d3d3905b7cb2e5b98751`, no other tag published:
+  the tag `v0.2.37`; 11 preservation tags (`baseline/0.2.36.1-dflash2` and ten `archive/*`);
+  the refs `upstream/v0.2.36.1`, `custom/v0.2.36.1`, `upstream/v0.2.42`, `custom/v0.2.42`.
 - GitHub connection: COMPLETE and verified (WS-D D.1–D.6) — remote `origin` configured toward the
   public fork, authentication verified, push capability proven by D.6.3 (single explicit refspec);
   operational security details are private documentation outside this repository.
@@ -454,6 +468,34 @@ Last update: 2026-12-24 — A.19 (backup level 2 activated for release content: 
   deleted) — see the activity section above.
 
 ## Revision history
+
+- 2026-12-25: controlled update A.20 — tag and branch state recorded; two stale statements corrected.
+  **Tag `v0.2.37`**: created as an annotated tag on `7c98495a367b22cd968bb46f0a474058dbaf377b`,
+  object `04cb013f85b7b16e9db20a77bb210a927323b87d`, and published to `origin` under a single
+  explicit refspec, no force. It identifies the **upstream** release commit, not the tip of
+  `rel/v0.2.37`; the Releases table now says so.
+  **Branch reduction 18 → 10**, executed tag-first: 11 annotated preservation tags were pushed
+  atomically and verified on the remote **before** any deletion, then 10 branches were deleted in
+  one atomic push. Every deleted commit remains reachable through its tag. Four branches survive
+  **only** through their tag: `ci/intel-0178` (31 unique commits), `rel-02261e` (16),
+  `reference/0.1.84-windows-x64-hip-registered-pages` (1), `work/v0.2.37/connectivity-check` (1).
+  **Two deviations from this document were granted beforehand, not after:** `gpu-pv/v0.2.37` is
+  named in GIT-WORKFLOW.md §3 among historical branches not to be rewritten, and
+  `work/v0.2.37/connectivity-check` was registered "retained" at A.14. Both were removed on
+  explicit operator authorization; the waiver is written into the message of
+  `archive/gpu-pv/v0.2.37` so it stays readable from the repository.
+  **A.14 is thereby superseded** on that one point: `connectivity-check` is no longer retained.
+  **BASE→CUSTOM refs**, the portable definition of the fork's changes:
+  `upstream/v0.2.36.1` = `5e99cab09deed62e2628d2b5a710dfe99cee9ab8` (upstream tag, fetched from
+  `Niko1221/Strata`) and `custom/v0.2.36.1` = `093044231caeb537802beb4fc8b913ede8192dd5`. The
+  working baseline is that tag plus port commit `164320279` plus the `dflash2.cpp` guarded-host-
+  buffers fix; all three verified as ancestors of `test/dflash2-guarded-host-buffers-0.2.36.1`.
+  `git diff upstream/v0.2.36.1 custom/v0.2.36.1` is the aggregate patch in the §8 sense.
+  **Porting started for v0.2.42**: `upstream/v0.2.42` and `custom/v0.2.42` both created at
+  `64056e7d70b1a39ab2a69bb5bb33896e881a7bfd`, the tag dereferenced from upstream and verified
+  before cloning. No commit on top yet.
+  **Not recorded here, deliberately:** a second TheRock venv and a verified build live outside
+  this repository, in private documentation, per §18 and §20.
 
 - 2026-12-24: controlled update A.19 — backup level 2 activated for release content: `rel/v0.2.37`
   pushed to `origin` as a new branch at 27ed173423916d5bb79d14fd85bd8ca88c8a4dfb (19 fork commits
