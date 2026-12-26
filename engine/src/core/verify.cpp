@@ -772,7 +772,10 @@ bool mapped(size_t bytes, void** h, void** d) {
     if (g_coherent) {
         if (hipHostMalloc(h, bytes, hipHostMallocMapped | hipHostMallocCoherent |
                                         (peer_portable() ? hipHostMallocPortable : 0)) != hipSuccess)
+            {
+            (void) hipGetLastError();
             return false;
+        }
         std::memset(*h, 0, bytes);
         return cudaHostGetDevicePointer(d, *h, 0) == cudaSuccess;
     }

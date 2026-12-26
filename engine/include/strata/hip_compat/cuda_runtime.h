@@ -175,7 +175,11 @@ inline hipError_t host_alloc(T** pointer, size_t bytes, unsigned int flags = cud
         flags |= hipHostMallocCoherent;
     }
 #endif
-    return hipHostMalloc(reinterpret_cast<void**>(pointer), bytes, flags);
+    const hipError_t e = hipHostMalloc(reinterpret_cast<void**>(pointer), bytes, flags);
+    // HIP keeps a failed call as the "last error" even after later successful calls, so a kernel check() would
+    // report this handled failure as its own (Hyper-V GPU-P refuses every hipHostMalloc, #10086).
+    if (e != hipSuccess) (void) hipGetLastError();
+    return e;
 }
 // CUDA's runtime API takes any T** here; HIP's C signature takes void** only.
 template <typename T>
@@ -294,7 +298,9 @@ inline hipError_t host_free(void* p) {
 #endif
 template <typename T>
 inline hipError_t malloc_host(T** pointer, size_t bytes) {
-    return hipHostMalloc(reinterpret_cast<void**>(pointer), bytes, hipHostMallocDefault);
+    const hipError_t e = hipHostMalloc(reinterpret_cast<void**>(pointer), bytes, hipHostMallocDefault);
+    if (e != hipSuccess) (void) hipGetLastError();
+    return e;
 }
 }  // namespace strata::hip_compat
 

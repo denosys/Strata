@@ -169,7 +169,7 @@ inline cudaError_t hip_bounce_buffer(void*& out) {
             p.hip_bounces.pop_back();
         } else {
             const hipError_t e = hipHostMalloc(&slot, kHipBounceBytes, hipHostMallocDefault);
-            if (e != hipSuccess) { slot = nullptr; return e; }
+            if (e != hipSuccess) { (void) hipGetLastError(); slot = nullptr; return e; }
         }
     }
     out = slot;
