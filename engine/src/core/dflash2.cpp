@@ -7,6 +7,7 @@
 #endif
 #include "strata/core/geometry.hpp"
 #include "strata/core/kqp_amd.hpp"
+#include "strata/core/pin_budget.hpp"
 #include "strata/core/r9700_q4_draft.hpp"
 #ifdef STRATA_RTX30_CUDA
 #include "strata/core/rtx30_q4.hpp"
@@ -152,8 +153,18 @@ Rtx30DpendPool& rtx30_dpend_pool() {
 using Clock = std::chrono::steady_clock;
 double ms_since(Clock::time_point t) { return std::chrono::duration<double, std::milli>(Clock::now() - t).count(); }
 
+// A host buffer DFlash2 cannot run without.  On Windows HIP the guarded allocator registers ordinary pages where the driver
+// cannot pin at all (Hyper-V GPU-P, #10086); every other build keeps the plain cudaHostAlloc.
+cudaError_t pinned_host(void** p, size_t bytes, unsigned flags) {
+#if defined(_WIN32) && defined(STRATA_USE_HIP)
+    return strata::core::host_alloc_guarded(p, bytes, flags);
+#else
+    return cudaHostAlloc(p, bytes, flags);
+#endif
+}
+
 bool mapped(size_t bytes, void** h, void** d) {
-    if (cudaHostAlloc(h, bytes, cudaHostAllocMapped | cudaHostAllocPortable) != cudaSuccess) return false;
+    if (pinned_host(h, bytes, cudaHostAllocMapped | cudaHostAllocPortable) != cudaSuccess) return false;
     std::memset(*h, 0, bytes);
     return cudaHostGetDevicePointer(d, *h, 0) == cudaSuccess;
 }
@@ -1845,7 +1856,7 @@ float* Dflash2Drafter::defer_rows(int64_t pos0, int n, std::string& err, bool ba
         dpend_bytes_ = bytes;
 #endif  // STRATA_RTX30_CUDA
         float* p = nullptr;
-        if (cudaHostAlloc((void**) &p, bytes, cudaHostAllocPortable) == cudaSuccess) return p;
+        if (pinned_host((void**) &p, bytes, cudaHostAllocPortable) == cudaSuccess) return p;
         (void) cudaGetLastError();
         return nullptr;
     });
@@ -4153,7 +4164,7 @@ bool Dflash2Drafter::ensure_batch_work(std::string& err) {
         return cudaMalloc((void**) p, n * sizeof(T)) == cudaSuccess;
     };
     auto mapped = [&](size_t bytes, void** h, void** d) {
-        return cudaHostAlloc(h, bytes, cudaHostAllocMapped | cudaHostAllocPortable) == cudaSuccess &&
+        return pinned_host(h, bytes, cudaHostAllocMapped | cudaHostAllocPortable) == cudaSuccess &&
                cudaHostGetDevicePointer(d, *h, 0) == cudaSuccess;
     };
     const size_t tap_n = taps_.size() * (size_t) N_;

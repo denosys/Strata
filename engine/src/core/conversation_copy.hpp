@@ -388,7 +388,7 @@ inline cudaError_t hip_bounce_buffer(void*& out) {
         } else {
             lk.unlock();   // allocate outside the pool's lock, as stream/event creation (#9114 / #11313)
             const hipError_t e = hipHostMalloc(&slot, kHipBounceBytes, hipHostMallocDefault);
-            if (e != hipSuccess) { slot = nullptr; return e; }
+            if (e != hipSuccess) { (void) hipGetLastError(); slot = nullptr; return e; }
         }
     }
     out = slot;
