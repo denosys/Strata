@@ -228,8 +228,8 @@ static void ncx_park_save(Engine& e, NcxParkedConv& p, const std::vector<int>& l
             std::memcpy(b + kc_b, l.dsa.kv_stream.h_vc, vc_b);
             std::memcpy(b + kc_b + vc_b, l.dsa.kv_stream.h_ikc, ikc_b);
         } else {
-            CK(cudaMemcpyAsync(b, l.dsa.kc, kc_b, cudaMemcpyDeviceToHost, e.st));
-            CK(cudaMemcpyAsync(b + kc_b, l.dsa.vc, vc_b, cudaMemcpyDeviceToHost, e.st));
+            CK(cudaMemcpyAsync(b, l.dsa.kc, kc_b, cudaMemcpyDefault, e.st));
+            CK(cudaMemcpyAsync(b + kc_b, l.dsa.vc, vc_b, cudaMemcpyDefault, e.st));
             CK(cudaMemcpyAsync(b + kc_b + vc_b, l.dsa.ikc, ikc_b, cudaMemcpyDeviceToHost, e.st));
         }
         size_t xoff = kc_b + vc_b + ikc_b;
@@ -310,8 +310,8 @@ static bool ncx_park_restore(Engine& e, const NcxParkedConv& p, const NcxCkpt& c
             std::memcpy(l.dsa.kv_stream.h_vc, b + saved_kc_b, copy_vc_b);
             std::memcpy(l.dsa.kv_stream.h_ikc, b + saved_kc_b + saved_vc_b, copy_ikc_b);
         } else {
-            CK(cudaMemcpyAsync(l.dsa.kc, b, copy_kc_b, cudaMemcpyHostToDevice, e.st));
-            CK(cudaMemcpyAsync(l.dsa.vc, b + saved_kc_b, copy_vc_b, cudaMemcpyHostToDevice, e.st));
+            CK(cudaMemcpyAsync(l.dsa.kc, b, copy_kc_b, cudaMemcpyDefault, e.st));
+            CK(cudaMemcpyAsync(l.dsa.vc, b + saved_kc_b, copy_vc_b, cudaMemcpyDefault, e.st));
             CK(cudaMemcpyAsync(l.dsa.ikc, b + saved_kc_b + saved_vc_b, copy_ikc_b, cudaMemcpyHostToDevice, e.st));
         }
         size_t xoff = saved_kc_b + saved_vc_b + saved_ikc_b;
