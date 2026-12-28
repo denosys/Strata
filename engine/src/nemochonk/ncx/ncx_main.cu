@@ -642,6 +642,16 @@ struct SplitWorker {
     }
 };
 
+// NCX_KV_HOST=1 (HIP): DSA K and V live in mapped host pages; the indexer keys stay in VRAM (they are all read at every token).
+static bool kv_host_requested() {
+#if defined(STRATA_USE_HIP)
+    static const bool on = [] { const char* v = std::getenv("NCX_KV_HOST"); return v && std::atoi(v) != 0; }();
+    return on;
+#else
+    return false;
+#endif
+}
+
 struct Engine;
 static Engine* g_prof_engine = nullptr;
 struct Engine {
@@ -1598,6 +1608,24 @@ struct Engine {
         uint8_t* pk = dalloc<uint8_t>(total_bytes, acct);
         if (const char* kf = std::getenv("NCX_KV_FILL")) CK(cudaMemset(pk, std::atoi(kf), total_bytes));
         return pk;
+    }
+    size_t bytes_kv_host = 0;
+    uint8_t* kv_alloc_kvdata(size_t total_bytes, size_t per_token_bytes, size_t* acct) {
+#if defined(STRATA_USE_HIP)
+        if (kv_host_requested() && !elastic_kv) {
+            void* h = nullptr;
+            void* d = nullptr;
+            if (cudaHostAlloc(&h, total_bytes, cudaHostAllocMapped) == cudaSuccess && cudaHostGetDevicePointer(&d, h, 0) == cudaSuccess && d) {
+                bytes_kv_host += total_bytes;
+                std::fprintf(stderr, "[ncx] KV host: %.0f MiB in mapped RAM (total %.2f GiB)\n", total_bytes / 1048576.0, bytes_kv_host / 1073741824.0);
+                return static_cast<uint8_t*>(d);
+            }
+            (void)cudaGetLastError();
+            if (h) (void)cudaFreeHost(h);
+            std::fprintf(stderr, "[ncx] KV host: allocation failed, using VRAM for this buffer\n");
+        }
+#endif
+        return kv_alloc_bytes(total_bytes, per_token_bytes, acct);
     }
     bf16* kv_alloc(size_t n, int per_token_elems, size_t* acct) {
         return reinterpret_cast<bf16*>(kv_alloc_bytes(n * sizeof(bf16), (size_t)per_token_elems * sizeof(bf16), acct));
@@ -2887,7 +2915,7 @@ struct Engine {
             const double stg_bytes = kv_host_dma ? ((double)std::max(Tmax, pp_max) * (2.0 * (double)kv_rb + (double)IDX_HD * 2.0)) : 0.0;
             state += res_kv_bytes + stg_bytes;
         } else if (!elastic_plan) {
-            state += kv_full_bytes;  // elastic KV is mapped as the context grows (and trades tail hot pool slots if needed)
+            state += kv_host_requested() ? ndsa * (double)max_ctx * IDX_HD * 2 : kv_full_bytes;  // elastic KV is mapped as the context grows (and trades tail hot pool slots if needed)
         }
         const double T = Tmax;
         double sc = 0;
@@ -3083,6 +3111,7 @@ bool Engine::load(const std::string& path, int ctx, int tmax) {
         if (kv_resident_arg < 0) {
             if (const char* kr = std::getenv("NCX_KV_RESIDENT")) kv_resident_arg = std::atoi(kr);
         }
+        if (kv_host_requested()) kv_resident_arg = 0;  // NCX_KV_HOST=1 replaces the upstream host KV streaming
         if (kv_grow_arg < 0) {
             if (const char* kg = std::getenv("NCX_KV_GROW")) kv_grow_arg = std::atoi(kg) != 0 ? 1 : 0;
         }
@@ -3555,7 +3584,7 @@ bool Engine::load(const std::string& path, int ctx, int tmax) {
                 } else {
 #if defined(STRATA_USE_HIP)
                     static const bool dyn_kv_env = !std::getenv("NCX_HIP_DYN_KV") || std::atoi(std::getenv("NCX_HIP_DYN_KV")) != 0;
-                    if (dyn_kv_env && !use_planar && !elastic_kv && !kv_elastic && !kv_stream_on && max_ctx > 8192) {
+                    if (dyn_kv_env && !kv_host_requested() && !use_planar && !elastic_kv && !kv_elastic && !kv_stream_on && max_ctx > 8192) {
                         if (!hip_dyn_kv) {
                             hip_dyn_kv = true;
                             kv_cap_ctx = 8192;
@@ -3577,8 +3606,8 @@ bool Engine::load(const std::string& path, int ctx, int tmax) {
                             d.ks = kv_alloc_bytes((size_t)max_ctx * planar_scale_bpt, planar_scale_bpt, &bytes_state);
                             d.vs = kv_alloc_bytes((size_t)max_ctx * planar_scale_bpt, planar_scale_bpt, &bytes_state);
                         } else {
-                            d.kc = kv_alloc_bytes((size_t)max_ctx * kv_rb, kv_rb, &bytes_state);
-                            d.vc = kv_alloc_bytes((size_t)max_ctx * kv_rb, kv_rb, &bytes_state);
+                            d.kc = kv_alloc_kvdata((size_t)max_ctx * kv_rb, kv_rb, &bytes_state);
+                            d.vc = kv_alloc_kvdata((size_t)max_ctx * kv_rb, kv_rb, &bytes_state);
                         }
                         d.ikc = kv_alloc((size_t)max_ctx * IDX_HD, IDX_HD, &bytes_state);
                         if (sm120_idx_on) d.ikc_f16 = kv_alloc_bytes((size_t)max_ctx * IDX_HD * 2, (size_t)IDX_HD * 2, &bytes_state);
@@ -5166,6 +5195,8 @@ void Engine::setup_experts() {
             }
         }
 #endif
+        // host KV is page-locked too: take it out of the expert tier so the pin ceiling is not hit (a failed pin backs off by 25%)
+        ram_budget_gib = std::max(0.0, ram_budget_gib - bytes_kv_host / 1073741824.0);
         uint64_t budget = (uint64_t)(ram_budget_gib * 1073741824.0);
         if (budget > 0) {
 #if defined(STRATA_USE_HIP)

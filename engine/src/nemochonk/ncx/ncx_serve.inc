@@ -327,10 +327,10 @@ struct NcxStagingBuf {
     }
 #else
     void copy_d2h(void* dst, const void* src_dev, size_t n, cudaStream_t st) {
-        if (n) CK(cudaMemcpyAsync(dst, src_dev, n, cudaMemcpyDeviceToHost, st));
+        if (n) CK(cudaMemcpyAsync(dst, src_dev, n, kv_host_requested() ? cudaMemcpyDefault : cudaMemcpyDeviceToHost, st));
     }
     void copy_h2d(void* dst_dev, const void* src, size_t n, cudaStream_t st) {
-        if (n) CK(cudaMemcpyAsync(dst_dev, src, n, cudaMemcpyHostToDevice, st));
+        if (n) CK(cudaMemcpyAsync(dst_dev, src, n, kv_host_requested() ? cudaMemcpyDefault : cudaMemcpyHostToDevice, st));
     }
 #endif
 };
@@ -460,8 +460,8 @@ static bool ncx_park_save(Engine& e, NcxParkedConv& p, const std::vector<int>& l
             stg->copy_d2h(b + kc_b, dsa.vc, vc_b, e.st);
             stg->copy_d2h(b + kc_b + vc_b, dsa.ikc, ikc_b, e.st);
         } else {
-            CK(cudaMemcpyAsync(b, dsa.kc, kc_b, cudaMemcpyDeviceToHost, e.st));
-            CK(cudaMemcpyAsync(b + kc_b, dsa.vc, vc_b, cudaMemcpyDeviceToHost, e.st));
+            CK(cudaMemcpyAsync(b, dsa.kc, kc_b, cudaMemcpyDefault, e.st));
+            CK(cudaMemcpyAsync(b + kc_b, dsa.vc, vc_b, cudaMemcpyDefault, e.st));
             CK(cudaMemcpyAsync(b + kc_b + vc_b, dsa.ikc, ikc_b, cudaMemcpyDeviceToHost, e.st));
         }
         size_t xoff = kc_b + vc_b + ikc_b;
@@ -601,8 +601,8 @@ static bool ncx_park_restore(Engine& e, const NcxParkedConv& p, const NcxCkpt& c
             stg->copy_h2d(dsa.vc, b + saved_kc_b, copy_vc_b, e.st);
             stg->copy_h2d(dsa.ikc, b + saved_kc_b + saved_vc_b, copy_ikc_b, e.st);
         } else {
-            CK(cudaMemcpyAsync(dsa.kc, b, copy_kc_b, cudaMemcpyHostToDevice, e.st));
-            CK(cudaMemcpyAsync(dsa.vc, b + saved_kc_b, copy_vc_b, cudaMemcpyHostToDevice, e.st));
+            CK(cudaMemcpyAsync(dsa.kc, b, copy_kc_b, cudaMemcpyDefault, e.st));
+            CK(cudaMemcpyAsync(dsa.vc, b + saved_kc_b, copy_vc_b, cudaMemcpyDefault, e.st));
             CK(cudaMemcpyAsync(dsa.ikc, b + saved_kc_b + saved_vc_b, copy_ikc_b, cudaMemcpyHostToDevice, e.st));
         }
         size_t xoff = saved_kc_b + saved_vc_b + saved_ikc_b;
