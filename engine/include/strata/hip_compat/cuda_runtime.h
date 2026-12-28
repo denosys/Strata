@@ -165,6 +165,13 @@ inline bool mapped_coherent_enabled() noexcept {
     }();
     return on;
 }
+#if defined(_WIN32)
+// Forward declarations for the registered-pages fallback added to host_alloc and malloc_host below
+// (Hyper-V GPU-P refuses every hipHostMalloc, #10086; the Nemochonk port). Both are defined later in
+// this header inside the same _WIN32 guard; declaring them here lets the templates above call them.
+inline bool host_pinning_unavailable();
+inline hipError_t host_alloc_registered(void** out, size_t bytes, unsigned int flags);
+#endif
 template <typename T>
 inline hipError_t host_alloc(T** pointer, size_t bytes, unsigned int flags = cudaHostAllocDefault) {
 #if defined(_WIN32)
@@ -179,6 +186,17 @@ inline hipError_t host_alloc(T** pointer, size_t bytes, unsigned int flags = cud
     // HIP keeps a failed call as the "last error" even after later successful calls, so a kernel check() would
     // report this handled failure as its own (Hyper-V GPU-P refuses every hipHostMalloc, #10086).
     if (e != hipSuccess) (void) hipGetLastError();
+#if defined(_WIN32)
+    // Hyper-V GPU-P refuses every hipHostMalloc (#10086): when the driver cannot pin at all, retry with
+    // registered Windows pages -- the same mechanism the main engine's cannot-run-without buffers use
+    // (host_alloc_registered, pin_budget.hpp) -- so a buffer the engine cannot run without still gets one.
+    // On a machine where pinning works this branch is unreachable (host_pinning_unavailable() probes the
+    // driver once); a transient WDDM-ceiling OOM on a pinning-capable driver keeps failing as before, so
+    // optional buffers still degrade to pageable memory on their own instead of spending pinned budget.
+    if (host_pinning_unavailable()) {
+        return host_alloc_registered(reinterpret_cast<void**>(pointer), bytes, flags);
+    }
+#endif
     return e;
 }
 // CUDA's runtime API takes any T** here; HIP's C signature takes void** only.
@@ -300,6 +318,15 @@ template <typename T>
 inline hipError_t malloc_host(T** pointer, size_t bytes) {
     const hipError_t e = hipHostMalloc(reinterpret_cast<void**>(pointer), bytes, hipHostMallocDefault);
     if (e != hipSuccess) (void) hipGetLastError();
+#if defined(_WIN32)
+    // Hyper-V GPU-P refuses every hipHostMalloc (#10086): the Nemochonk engine's staging and ring buffers
+    // call cudaMallocHost and abort on failure (ncx_main.cu h_emb_raw). When the driver cannot pin at all,
+    // retry with registered Windows pages so those buffers get one; unreachable where pinning works, so a
+    // transient OOM on a pinning-capable driver still fails as before and its caller can degrade.
+    if (host_pinning_unavailable()) {
+        return host_alloc_registered(reinterpret_cast<void**>(pointer), bytes, 0);
+    }
+#endif
     return e;
 }
 }  // namespace strata::hip_compat
