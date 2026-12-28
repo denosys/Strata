@@ -459,6 +459,16 @@ static bool want_elastic_kv_budget(double budget_gib, int ctx) {
 #endif
 }
 
+// NCX_KV_HOST=1 (HIP): DSA K and V live in mapped host pages; the indexer keys stay in VRAM (they are all read at every token).
+static bool kv_host_requested() {
+#if defined(STRATA_USE_HIP)
+    static const bool on = [] { const char* v = std::getenv("NCX_KV_HOST"); return v && std::atoi(v) != 0; }();
+    return on;
+#else
+    return false;
+#endif
+}
+
 struct Engine;
 static Engine* g_prof_engine = nullptr;
 struct Engine {
@@ -972,6 +982,24 @@ struct Engine {
         uint8_t* pk = dalloc<uint8_t>(total_bytes, acct);
         if (const char* kf = std::getenv("NCX_KV_FILL")) CK(cudaMemset(pk, std::atoi(kf), total_bytes));
         return pk;
+    }
+    size_t bytes_kv_host = 0;
+    uint8_t* kv_alloc_kvdata(size_t total_bytes, size_t per_token_bytes, size_t* acct) {
+#if defined(STRATA_USE_HIP)
+        if (kv_host_requested() && !elastic_kv) {
+            void* h = nullptr;
+            void* d = nullptr;
+            if (cudaHostAlloc(&h, total_bytes, cudaHostAllocMapped) == cudaSuccess && cudaHostGetDevicePointer(&d, h, 0) == cudaSuccess && d) {
+                bytes_kv_host += total_bytes;
+                std::fprintf(stderr, "[ncx] KV host: %.0f MiB in mapped RAM (total %.2f GiB)\n", total_bytes / 1048576.0, bytes_kv_host / 1073741824.0);
+                return static_cast<uint8_t*>(d);
+            }
+            (void)cudaGetLastError();
+            if (h) (void)cudaFreeHost(h);
+            std::fprintf(stderr, "[ncx] KV host: allocation failed, using VRAM for this buffer\n");
+        }
+#endif
+        return kv_alloc_bytes(total_bytes, per_token_bytes, acct);
     }
     bf16* kv_alloc(size_t n, int per_token_elems, size_t* acct) {
         return reinterpret_cast<bf16*>(kv_alloc_bytes(n * sizeof(bf16), (size_t)per_token_elems * sizeof(bf16), acct));
@@ -1560,7 +1588,7 @@ struct Engine {
 #endif
         p.elastic_kv = elastic_plan;
         p.kv_max = kv_full_bytes / GIB;
-        if (!elastic_plan) state += kv_full_bytes;  // elastic KV is mapped as the context grows (and trades tail hot pool slots if needed)
+        if (!elastic_plan) state += kv_host_requested() ? ndsa * (double)max_ctx * IDX_HD * 2 : kv_full_bytes;  // elastic KV is mapped as the context grows (and trades tail hot pool slots if needed)
         const double T = Tmax;
         double sc = 0;
         sc += T * R * H * 4 + T * 4;
@@ -1945,8 +1973,8 @@ bool Engine::load(const std::string& path, int ctx, int tmax) {
                     d.ikc = (bf16*)kv_arena.add((size_t)IDX_HD * 2);
                     if (!d.kc || !d.vc || !d.ikc) { std::fprintf(stderr, "elastic KV: address reservation failed\n"); return false; }
                 } else {
-                    d.kc = kv_alloc_bytes((size_t)max_ctx * kv_rb, kv_rb, &bytes_state);
-                    d.vc = kv_alloc_bytes((size_t)max_ctx * kv_rb, kv_rb, &bytes_state);
+                    d.kc = kv_alloc_kvdata((size_t)max_ctx * kv_rb, kv_rb, &bytes_state);
+                    d.vc = kv_alloc_kvdata((size_t)max_ctx * kv_rb, kv_rb, &bytes_state);
                     d.ikc = kv_alloc((size_t)max_ctx * IDX_HD, IDX_HD, &bytes_state);
                 }
             }
@@ -3001,6 +3029,8 @@ void Engine::setup_experts() {
             }
 #endif
         }
+        // host KV is page-locked too: take it out of the expert tier so the pin ceiling is not hit (a failed pin backs off by 25%)
+        ram_budget_gib = std::max(0.0, ram_budget_gib - bytes_kv_host / 1073741824.0);
         uint64_t budget = (uint64_t)(ram_budget_gib * 1073741824.0);
         if (budget > 0) {
             // Back off cleanly if cudaHostAlloc / cudaMallocHost fails at the initial budget (e.g. OS pin ceiling / RLIMIT_MEMLOCK).
