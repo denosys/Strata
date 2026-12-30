@@ -472,7 +472,7 @@ the state, not the machine.
 | `custom/v0.2.44` | `v0.2.44` (`464a7bde8…`) | `8816d161a…` | GPU-PV fix port | engine 0.1.96 — built | **PASSED** (browser tests 2026-12-27) | — |
 | `custom/v0.2.44-nemochonk-gpup` | as above | `551e25551…` | + NemoChonk KV-host step 1 (`NCX_KV_HOST=1`, K/V in mapped host RAM) | NemoChonk ncx — built | **PASSED** at 1M context (q8_0 KV) | decode variability ~24–26 vs ~14 tok/s, undiagnosed; the 0.2.42→0.2.45 crashes are NOW EVIDENCED as #267 verify-timeout (A.25: 0.2.42 rdna2off ×3, 0.2.44 rdna2off ×1 — the 29/12 "everything crashed" of the handoff §5 — 0.2.45 both variants ×1) |
 | `custom/v0.2.45` | `v0.2.45` (`233fe3b3d…`) | `a369f4369…` | GPU-PV port + nemochonk registered-pages fallback (wip) | engine 0.1.97 — built (upstream VGPR-spill gate disabled: 89 violations on `native_mmvq_il_pf_kernel`, attribution undetermined) | **RUN 29–30/12, both variants** (operator; A.25 — the earlier "NOT RUN" was wrong) | spill-gate violations; **#267 verify-timeout crash on BOTH variants** (base: layer 36, 29/12 21:57 after a healthy 94.5 tok/s request; rdna2off: layer 29, 30/12 05:30, restarted) — evidence in A.25 |
-| `custom/v0.2.46` | `v0.2.46` (`d339af10f…`) | `aa80dc52c…` | GPU-PV port + nemochonk registered-pages fallback (wip) + **NemoChonk KV-host step 1** (Claude's port of `551e25551…`, commit `aa80dc52c…`) | engine 0.1.98 — built (Qwen4 dist + zip; NemoChonk ncx rebuilt clean after the KV-host apply, 2/2 targets) | Qwen4 **PASSED** (operator browser test 2026-12-30, both variants; NemoChonk not yet tested) | decode slower than earlier versions per operator report — log samples (NOT a controlled comparison, A.25): rdna2off 23.4–28.3 tok/s at 539k–551k-token context (KV streaming 1.68e9 block reads, 382 GB from RAM), base ~62–64 tok/s at ~25k; **no #267 in the 30/12 logs** (both variants; rdna2off shows 2 startups, reason not in the log); NemoChonk KV-host 1M on/off runtime comparison **PENDING** (protocol: same prompt, `NCX_KV_RESIDENT=4096`, with and without `NCX_KV_HOST=1`; log diagnostic `[ncx] KV host:`) |
+| `custom/v0.2.46` | `v0.2.46` (`d339af10f…`) | `aa80dc52c…` | GPU-PV port + nemochonk registered-pages fallback (wip) + **NemoChonk KV-host step 1** (Claude's port of `551e25551…`, commit `aa80dc52c…`) | engine 0.1.98 — built (Qwen4 dist + zip; NemoChonk ncx rebuilt clean after the KV-host apply, 2/2 targets) | Qwen4 **PASSED** (operator browser test 2026-12-30, both variants; NemoChonk not yet tested) | decode slower than earlier versions per operator report — log samples (NOT a controlled comparison, A.25): rdna2off 23.4–28.3 tok/s at 539k–551k-token context (KV streaming 1.68e9 block reads, 382 GB from RAM), base ~62–64 tok/s at ~25k; **ROOT-CAUSED 30/12 (A.26): `STRATA_PCIE_SIDE` default-on (upstream `297af6e25`, PR #12051; off in 0.2.45; our tree `gfx103_extra.hpp:77` + both startup logs list 26 switches incl. PCIE_SIDE vs 25 on 0.2.45) — with `"STRATA_PCIE_SIDE": "0"` in the config env the operator reports the rdna2off variant "very fast again" (provisional field confirmation; clean re-measurement pending; VMware was open, no-reboot variability caveat)**; **no #267 in the 30/12 logs** (both variants; rdna2off shows 2 startups, reason not in the log); NemoChonk KV-host 1M on/off runtime comparison **PENDING** (protocol: same prompt, `NCX_KV_RESIDENT=4096`, with and without `NCX_KV_HOST=1`; log diagnostic `[ncx] KV host:`) |
 
 Publication state (2026-12-30, verified by `ls-remote`): **pushed** — `custom/v0.2.36.1`,
 `custom/v0.2.42`, `custom/v0.2.44`, `custom/v0.2.44-nemochonk-gpup` (fast-forward
@@ -520,6 +520,30 @@ unchanged and stays the v0.2.37 release trunk; future integration branches follo
   deleted) — see the activity section above.
 
 ## Revision history
+
+- 2026-12-30: controlled update A.26 — **the 0.2.46 decode slowdown is root-caused in the field:
+  `STRATA_PCIE_SIDE` default-on.** Claude's candidate (third reply, 30/12): 0.2.46 turns
+  `STRATA_PCIE_SIDE=1` on by default on RDNA2 (upstream `297af6e25`, PR #12051; 0.2.45 had it
+  off; upstream's +5–6% was measured on a Linux V620, not on Windows with GPU-P; the
+  `STRATA_RDNA2_PERF` preset does not cover it). Verified in the fork's own artefacts before the
+  test: both 0.2.46 startup logs list 26 exact speed switches incl. PCIE_SIDE (0.2.42/0.2.45 list
+  25 without it) and the default table in the fork's tree carries `{"STRATA_PCIE_SIDE", "1"}`
+  (`gfx103_extra.hpp:77`). Test applied on explicit operator instruction: `"STRATA_PCIE_SIDE": "0"`
+  added to the main env of the rdna2off config (machine-local per §18; the one-line revert is
+  recorded in the operational memory). **Result (operator, field): the rdna2off variant is "very
+  fast again".** Caveats recorded as stated: slight variability from experiments on the same
+  machine without a reboot; VMware was open during the test (consistent with the earlier
+  observation that VMware open does not seem to influence performance). Status: **provisional
+  field confirmation** — a clean re-measurement (comparable runs, ideally one after a reboot)
+  should pin the number before this is treated as final. Also inspected the same session, directly
+  in the fork's clone: the other 0.2.46 Windows-RDNA2 change, whole-arena pinning (`534f6867d`,
+  #12248/#12285, 2026-12-29, ancestor of `v0.2.46`, one file `engine/src/program/generate.cpp`
+  +30/−1), is **already active in the current build** — automatic logic (ByNeed pinned
+  registration only when the full expert arena exceeds min(45% physical RAM, 28 GiB), else one
+  whole-arena `hipHostRegister`), not a switch; it fixes a Windows RDNA2/3 prefill (−16%…−45%) and
+  PCIe-spill decode regression from the 256-range ByNeed cap. Nothing to enable or test for it;
+  whether further gains exist beyond it is a measurement question, deferred until the clean
+  baseline exists. The Porting activities row updated accordingly.
 
 - 2026-12-30: controlled update A.25 — **correction: 0.2.45 WAS run, and the #267 crash
   timeline is now evidenced.** Found after the operator pointed out that 0.2.45 logs exist; the
