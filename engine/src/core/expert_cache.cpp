@@ -1,6 +1,9 @@
 // src/core/expert_cache.cpp - R4's slot storage and residency table.  Read the header first.
 #include "strata/core/expert_cache.hpp"
 #include "strata/core/expert_cache_refuse.hpp"
+#if defined(_WIN32) && defined(STRATA_USE_HIP)
+#include "dense_staging.hpp"
+#endif
 
 // #533's segmented cache uses CUDA's virtual memory management (cuMem*): not on HIP, neither the RDNA backend nor
 // the gfx906 compat build (PR #638), which compiles this file as HIP without STRATA_USE_HIP
@@ -314,6 +317,10 @@ bool write_expert_profile(const std::string& path, int64_t n_layers, int64_t n_e
     return true;
 }
 
+#if defined(_WIN32) && defined(STRATA_USE_HIP)
+ExpertCache::ExpertCache() = default;
+#endif
+
 ExpertCache::~ExpertCache() { close(); }
 
 namespace ec_test {   // strata/core/expert_cache_refuse.hpp: tests only, null in the engine
@@ -500,6 +507,14 @@ int64_t ExpertCache::slots_within(int64_t bytes) const {
     return (int64_t) (std::upper_bound(off_.begin() + 1, off_.end(), (uint64_t) bytes) - (off_.begin() + 1));
 }
 
+int64_t ExpertCache::slots_after_shrink(int64_t keep_bytes) const {
+    if (segs_.empty()) return live_slots_;
+    int64_t keep = 0, at = 0;
+    while (keep < (int64_t) segs_.size() && at < keep_bytes) at += seg_size_[(size_t) keep++];
+    if (keep >= mapped_segs_) return live_slots_;
+    return slots_within(at);
+}
+
 bool ExpertCache::shrink(int64_t keep_bytes, std::string& err) {
     if (segs_.empty()) {
         err = "the expert cache is not segmented (the engine needs --vram-elastic)";
@@ -583,6 +598,15 @@ bool ExpertCache::grow(int64_t want_bytes, std::string& err) {
 #if defined(STRATA_USE_HIP)
 bool ExpertCache::ensure_blocking_staging(std::size_t bytes, std::string& err) {
     if (bytes <= blocking_staging_bytes_) return true;
+#if defined(_WIN32)
+    auto owner = std::make_unique<DenseStaging>("ExpertCache: HIP blocking staging");
+    if (!owner->allocate(bytes, err)) {
+        err = "ExpertCache: HIP blocking staging allocation: " + err;
+        return false;
+    }
+    blocking_staging_ = static_cast<uint8_t*>(owner->data());
+    blocking_staging_owner_ = std::move(owner);
+#else
     void* next = nullptr;
     const cudaError_t status = cudaHostAlloc(&next, bytes, cudaHostAllocDefault);
     if (status != cudaSuccess) {
@@ -591,6 +615,7 @@ bool ExpertCache::ensure_blocking_staging(std::size_t bytes, std::string& err) {
     }
     if (blocking_staging_) (void) cudaFreeHost(blocking_staging_);
     blocking_staging_ = static_cast<uint8_t*>(next);
+#endif
     blocking_staging_bytes_ = bytes;
     return true;
 }
@@ -669,7 +694,19 @@ bool ExpertCache::open(int64_t n_slots, int64_t n_layers, int64_t n_expert, int6
     }
     // Zeroed so a slot read before it is filled is a DETERMINISTIC wrong answer rather than whatever the
     // allocator handed back.  A stale block of a previous process's memory would still sum to finite floats.
-    if (cudaMemset(base_, 0, (size_t) want) != cudaSuccess) {
+    // On HIP (ROCm 7.x / gfx1031), a single hipMemset across thousands of separately hipMemMap'd 2 MiB VMM
+    // chunks faults in __amd_rocclr_fillBufferAligned; zero one VMM chunk at a time and sync.
+    if (vmm_) {
+        const uint64_t G = vmm_granularity();
+        for (int64_t c = 0; c < vmm_->chunks(); ++c) {
+            if (cudaMemset(base_ + (uint64_t) c * G, 0, (size_t) G) != cudaSuccess) {
+                err = "ExpertCache: cudaMemset of VMM chunk failed";
+                close();
+                return false;
+            }
+        }
+        (void) cudaDeviceSynchronize();
+    } else if (cudaMemset(base_, 0, (size_t) want) != cudaSuccess) {
         err = "ExpertCache: cudaMemset of the slot arena failed";
         close();
         return false;
@@ -738,7 +775,11 @@ bool ExpertCache::open_sized(const std::vector<int64_t>& slot_bytes, int64_t n_l
 
 void ExpertCache::close() {
 #if defined(STRATA_USE_HIP)
+#if defined(_WIN32)
+    blocking_staging_owner_.reset();
+#else
     if (blocking_staging_) (void) cudaFreeHost(blocking_staging_);
+#endif
     blocking_staging_ = nullptr;
     blocking_staging_bytes_ = 0;
 #endif
