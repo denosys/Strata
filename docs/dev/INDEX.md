@@ -3,11 +3,10 @@
 Protocol: GIT-WORKFLOW C2.5 r5 (materialized: GIT-WORKFLOW.md v1.0 at the repository root, WS-B).
 This file is the official registry. External resilience copy: external local archive
 (identity verified by SHA256 at every synchronization).
-Last update: 2026-12-30 — A.23 (the four pending refs pushed after the token's `workflow`
-  scope was granted, `ls-remote` verified; `custom/v0.2.46` runtime test PASSED by the operator
-  on both Qwen4 variants, reported slower than earlier versions — no numbers captured. A.22,
-  same day: fork reorganization — `main` = fork-wide trunk; new section **Porting activities
-  (custom/v0.2.x)**.)
+Last update: 2026-12-30 — A.24 (Claude's NemoChonk KV-host port applied to `custom/v0.2.46`
+  as `aa80dc52c…` — `git am` exit 0, ncx rebuilt clean, branch pushed and `ls-remote` verified;
+  1M on/off test configs made, runtime comparison **pending**. A.23, same day: four pending refs
+  pushed (`workflow` scope granted); Qwen4 0.2.46 runtime **passed** on both variants.)
 
 ## Rules for this registry
 
@@ -472,7 +471,7 @@ the state, not the machine.
 | `custom/v0.2.44` | `v0.2.44` (`464a7bde8…`) | `8816d161a…` | GPU-PV fix port | engine 0.1.96 — built | **PASSED** (browser tests 2026-12-27) | — |
 | `custom/v0.2.44-nemochonk-gpup` | as above | `551e25551…` | + NemoChonk KV-host step 1 (`NCX_KV_HOST=1`, K/V in mapped host RAM) | NemoChonk ncx — built | **PASSED** at 1M context (q8_0 KV) | decode variability ~24–26 vs ~14 tok/s, undiagnosed; crashes 0.2.42→0.2.45 unexplained |
 | `custom/v0.2.45` | `v0.2.45` (`233fe3b3d…`) | `a369f4369…` | GPU-PV port + nemochonk registered-pages fallback (wip) | engine 0.1.97 — built (upstream VGPR-spill gate disabled: 89 violations on `native_mmvq_il_pf_kernel`, attribution undetermined) | **NOT RUN** | spill-gate violations; no runtime test yet |
-| `custom/v0.2.46` | `v0.2.46` (`d339af10f…`) | `6c33be54f…` | GPU-PV port + nemochonk registered-pages fallback (wip) | engine 0.1.98 — built (Qwen4 dist + zip; NemoChonk ncx built clean, 39/39) | **PASSED** (operator browser test 2026-12-30, both Qwen4 variants; NemoChonk not yet tested) | decode reported slower than earlier versions (operator report, no tok/s numbers captured); KV-host absent (awaiting the port of `551e25551`) |
+| `custom/v0.2.46` | `v0.2.46` (`d339af10f…`) | `aa80dc52c…` | GPU-PV port + nemochonk registered-pages fallback (wip) + **NemoChonk KV-host step 1** (Claude's port of `551e25551…`, commit `aa80dc52c…`) | engine 0.1.98 — built (Qwen4 dist + zip; NemoChonk ncx rebuilt clean after the KV-host apply, 2/2 targets) | Qwen4 **PASSED** (operator browser test 2026-12-30, both variants; NemoChonk not yet tested) | decode reported slower than earlier versions (operator report, no tok/s numbers captured); NemoChonk KV-host 1M on/off runtime comparison **PENDING** (protocol: same prompt, `NCX_KV_RESIDENT=4096`, with and without `NCX_KV_HOST=1`; log diagnostic `[ncx] KV host:`) |
 
 Publication state (2026-12-30, verified by `ls-remote`): **pushed** — `custom/v0.2.36.1`,
 `custom/v0.2.42`, `custom/v0.2.44`, `custom/v0.2.44-nemochonk-gpup` (fast-forward
@@ -483,7 +482,9 @@ the tag `v0.2.36.1`. **Pushed 2026-12-30** after the token's `workflow` scope wa
 (the earlier rejections were that missing scope — upstream changed
 `.github/workflows/backends.yml` between v0.2.37 and v0.2.45): `custom/v0.2.45` (`a369f4369…`),
 `custom/v0.2.46` (`6c33be54f…`), `upstream/v0.2.45` (`233fe3b3d…`), `upstream/v0.2.46`
-(`d339af10f…`) — all four verified by `ls-remote` after the push.
+(`d339af10f…`) — all four verified by `ls-remote` after the push. `custom/v0.2.46` was then
+fast-forwarded to `aa80dc52c…` (the NemoChonk KV-host port) and pushed again the same session,
+`ls-remote` verified.
 Standing rule (operator, 2026-12-30): a porting branch is pushed **in the session that produces
 it**; a push failure is a blocking open item, reported the same session.
 
@@ -518,6 +519,25 @@ unchanged and stays the v0.2.37 release trunk; future integration branches follo
   deleted) — see the activity section above.
 
 ## Revision history
+
+- 2026-12-30: controlled update A.24 — NemoChonk KV-host on `custom/v0.2.46`. Claude delivered
+  the KV-host step-1 port of `551e25551…` to v0.2.46 as two files (both archived per §15 with
+  matching SHA256 on both sides: full series `strata-gpup-v0.2.46-kvhost.mbox` `7B21FCA9…`,
+  single patch `strata-ncx-kvhost-only-v0.2.46.patch` `57CBDC8A…`). The single patch was applied
+  on `custom/v0.2.46` with `git am` (exit 0; pre-check `git apply --check` exit 0, pre-image blob
+  `2d571980b3a0…` identical to the tree) → commit
+  `aa80dc52c0bbeb854dd35f0b838c0f898fb18057`. Claude's declared adaptations: `NCX_KV_HOST=1`
+  disables the 0.2.46 native `--kv-resident` (without it, behaviour matches the earlier series);
+  his path covers non-planar, non-elastic KV only; log diagnostic `[ncx] KV host:`. His
+  "not compiled, not run" caveat — **compiled**: the incremental ncx rebuild completed clean
+  (2/2 targets, `BUILD-NCX-DONE`, exe 14,517,760 B); **not run yet**. Branch pushed
+  (fast-forward `6c33be54f..aa80dc52c`, `ls-remote` verified) in the same session, per the
+  standing rule. Two 1M test configs + launchers made (KV-host variant: `NCX_KV_HOST=1` +
+  `NCX_KV_TYPE=q8_0` + `NCX_KV_RESIDENT=4096`; native variant: `NCX_KV_RESIDENT=4096` only —
+  Claude's hypothesis: if the native KV-resident works well, the patch can be dropped). Runtime
+  on/off comparison **pending** (operator; VRAM/port release). Claude also asked for two logs
+  0.2.45 vs 0.2.46 (same request, same configuration) for the decode-slowdown diagnosis; the
+  0.2.45 log does not exist yet (that server has never been run).
 
 - 2026-12-30: controlled update A.23 — publication and runtime state. (1) The four refs pending
   since A.22 (`custom/v0.2.45`, `custom/v0.2.46`, `upstream/v0.2.45`, `upstream/v0.2.46`) were
