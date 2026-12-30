@@ -3,9 +3,10 @@
 Protocol: GIT-WORKFLOW C2.5 r5 (materialized: GIT-WORKFLOW.md v1.0 at the repository root, WS-B).
 This file is the official registry. External resilience copy: external local archive
 (identity verified by SHA256 at every synchronization).
-Last update: 2026-12-25 — A.21 (the working-tree exception was moved out of the repository; the
-  tree is now **state 1, clean**. A.20, earlier the same day, recorded the `v0.2.37` tag and the
-  branch reduction 18 → 10, and corrected two statements that had gone stale).
+Last update: 2026-12-30 — A.22 (fork reorganization: `main` is now the fork-wide trunk carrying
+  `GIT-WORKFLOW.md` and this registry; the new section **Porting activities (custom/v0.2.x)**
+  records every porting branch with its state; publication state recorded. A.21, 2026-12-25:
+  the working-tree exception was moved out of the repository; the tree is **state 1, clean**.)
 
 ## Rules for this registry
 
@@ -451,6 +452,45 @@ tag. Recorded so that the two are never conflated.
   public fork, authentication verified, push capability proven by D.6.3 (single explicit refspec);
   operational security details are private documentation outside this repository.
 
+## Porting activities (custom/v0.2.x)
+
+Added 2026-12-30 (A.22): the fork-wide state of the porting line, so that any agent or contributor
+can read where the fork's changes stand without reconstructing it. Pattern since v0.2.38: each
+porting branch is cut from the matching **upstream tag** (fetched from the upstream remote
+`Niko1221/Strata`; the fork did not historically carry those tags) and carries the fork's Windows
+GPU-PV fixes on top — registered host pages, DFlash2 guarded host buffers, clearing of the stale
+HIP last error — plus family-specific additions. Branch naming: `custom/v<release>`; the refs
+`upstream/v<release>` point at the upstream tag. "Not run" is recorded as "not run", never as
+"passed" (§11). Build artifacts and logs live outside this repository (§18); this table records
+the state, not the machine.
+
+| Branch | Upstream base | HEAD | Fork content | Build | Runtime test | Known issues |
+|---|---|---|---|---|---|---|
+| `custom/v0.2.36.1` | `v0.2.36.1` (`5e99cab09…`) | `093044231…` | port `164320279…` + dflash2 guarded-host-buffers fix | engine 0.1.89 — built | **PASSED** (browser tests; daily driver since 2026-12-26) | — |
+| `custom/v0.2.42` | `v0.2.42` (`64056e7d7…`) | `0eafee7af…` | GPU-PV fix series incl. stale-HIP-last-error clearing | engine 0.1.94 — built | **PASSED** (browser tests 2026-12-27) | `STRATA_RDNA2_PERF=0` measured ≈ ×1.85 decode on this hardware class |
+| `custom/v0.2.44` | `v0.2.44` (`464a7bde8…`) | `8816d161a…` | GPU-PV fix port | engine 0.1.96 — built | **PASSED** (browser tests 2026-12-27) | — |
+| `custom/v0.2.44-nemochonk-gpup` | as above | `551e25551…` | + NemoChonk KV-host step 1 (`NCX_KV_HOST=1`, K/V in mapped host RAM) | NemoChonk ncx — built | **PASSED** at 1M context (q8_0 KV) | decode variability ~24–26 vs ~14 tok/s, undiagnosed; crashes 0.2.42→0.2.45 unexplained |
+| `custom/v0.2.45` | `v0.2.45` (`233fe3b3d…`) | `a369f4369…` | GPU-PV port + nemochonk registered-pages fallback (wip) | engine 0.1.97 — built (upstream VGPR-spill gate disabled: 89 violations on `native_mmvq_il_pf_kernel`, attribution undetermined) | **NOT RUN** | spill-gate violations; no runtime test yet |
+| `custom/v0.2.46` | `v0.2.46` (`d339af10f…`) | `6c33be54f…` | GPU-PV port + nemochonk registered-pages fallback (wip) | engine 0.1.98 — built (Qwen4 dist + zip; NemoChonk ncx built clean, 39/39) | **NOT RUN** | KV-host absent (awaiting the port of `551e25551`); no runtime test yet |
+
+Publication state (2026-12-30, verified by `ls-remote`): **pushed** — `custom/v0.2.36.1`,
+`custom/v0.2.42`, `custom/v0.2.44`, `custom/v0.2.44-nemochonk-gpup` (fast-forward
+`b9cfcc5cc…` → `551e25551…`), `upstream/v0.2.36.1`, `upstream/v0.2.37`, `upstream/v0.2.42`,
+`upstream/v0.2.44`; the five historical branches `cline/registered-host-pages-v0.2.37` and
+`work/v0.2.37/{docs-regeneration, fork-branding, git-workflow-doc, multi-tool-pointers}`;
+the tag `v0.2.36.1`. **Pending push** (GitHub rejects them while the stored token lacks the
+`workflow` scope, because upstream changed `.github/workflows/backends.yml` between v0.2.37 and
+v0.2.45): `custom/v0.2.45`, `custom/v0.2.46`, `upstream/v0.2.45`, `upstream/v0.2.46`.
+Standing rule (operator, 2026-12-30): a porting branch is pushed **in the session that produces
+it**; a push failure is a blocking open item, reported the same session.
+
+Fork reorganization (A.22): the merge `7fe1fc228…` ("Merge rel/v0.2.37 in main", parents
+`6528c057f…` + `e797e69fb…`, ort strategy, zero conflicts — no file changed on both sides since
+merge-base `1503ce9f3…`) made `main` the fork-wide trunk: `GIT-WORKFLOW.md`, this registry and
+the fork-local `AGENTS.md` section are now on the default branch together with the full v0.2.37
+release line; the seven main-only GPU-PV/porting docs commits are retained. `rel/v0.2.37` is
+unchanged and stays the v0.2.37 release trunk; future integration branches follow GIT-WORKFLOW §3.
+
 ## Workstreams (sequence: WS-A → WS-D → WS-B → WS-C)
 
 - WS-A (safeguard 13 files): COMPLETE and integrated (Phase C 2026-12-23, merge ddae6d969349e298d3f9ff91928f9b1fc0733e9a into `rel/v0.2.37`).
@@ -475,6 +515,29 @@ tag. Recorded so that the two are never conflated.
   deleted) — see the activity section above.
 
 ## Revision history
+
+- 2026-12-30: controlled update A.22 — **fork reorganization** (operator directive 2026-12-30:
+  the fork must show the official upstream releases next to the fork's `custom` branches, and
+  general rules must not live on a release-specific branch). (1) Merge
+  `7fe1fc228e9dca7afb1cb30ca8e3b162f8ef1579` "Merge rel/v0.2.37 in main" (parents
+  `6528c057f375996fe382d3d3905b7cb2e5b98751` and `e797e69fbc79a8ed218c136be06178175ca81cca`;
+  ort strategy; **zero conflicts** — verified before the merge: no file changed on both sides
+  since merge-base `1503ce9f3…`) made `main` the fork-wide trunk: `GIT-WORKFLOW.md`, this
+  registry and the fork-local `AGENTS.md` section are now on the default branch together with
+  the full v0.2.37 release line; the seven main-only GPU-PV/porting docs commits are retained.
+  `main` pushed (single explicit refspec, no force) and verified by `ls-remote`. `rel/v0.2.37`
+  unchanged. **The A.14 publication list ("task branches and any change to `main` not
+  published") is thereby superseded**, as is the D.5-era two-entry fetch refspec note: the
+  operational clone now fetches all heads. (2) New section **Porting activities (custom/v0.2.x)**
+  above records every porting branch with base, HEAD, build and runtime state and known issues.
+  (3) Publication: `custom/v0.2.44-nemochonk-gpup` fast-forwarded to `551e25551…` (the NemoChonk
+  KV-host patch, previously local-only); five historical branches and the tag `v0.2.36.1`
+  published. Four refs remain **pending push** (`custom/v0.2.45`, `custom/v0.2.46`,
+  `upstream/v0.2.45`, `upstream/v0.2.46`): GitHub rejects them without the token's `workflow`
+  scope because upstream changed `.github/workflows/backends.yml` between v0.2.37 and v0.2.45.
+  Standing rule adopted the same day (operator): porting branches are pushed in the session that
+  produces them; a push failure is a blocking open item. The operational side of this
+  reorganization (decisions, lessons, private state) lives outside this repository, per §18/§20.
 
 - 2026-12-25: controlled update A.21 — the working-tree exception was moved out of the repository,
   and the tree reached **state 1** for the first time. The untracked local file (identity withheld
