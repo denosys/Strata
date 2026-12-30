@@ -472,7 +472,7 @@ the state, not the machine.
 | `custom/v0.2.44` | `v0.2.44` (`464a7bde8…`) | `8816d161a…` | GPU-PV fix port | engine 0.1.96 — built | **PASSED** (browser tests 2026-12-27) | — |
 | `custom/v0.2.44-nemochonk-gpup` | as above | `551e25551…` | + NemoChonk KV-host step 1 (`NCX_KV_HOST=1`, K/V in mapped host RAM) | NemoChonk ncx — built | **PASSED** at 1M context (q8_0 KV) | decode variability ~24–26 vs ~14 tok/s, undiagnosed; the 0.2.42→0.2.45 crashes are NOW EVIDENCED as #267 verify-timeout (A.25: 0.2.42 rdna2off ×3, 0.2.44 rdna2off ×1 — the 29/12 "everything crashed" of the handoff §5 — 0.2.45 both variants ×1) |
 | `custom/v0.2.45` | `v0.2.45` (`233fe3b3d…`) | `a369f4369…` | GPU-PV port + nemochonk registered-pages fallback (wip) | engine 0.1.97 — built (upstream VGPR-spill gate disabled: 89 violations on `native_mmvq_il_pf_kernel`, attribution undetermined) | **RUN 29–30/12, both variants** (operator; A.25 — the earlier "NOT RUN" was wrong) | spill-gate violations; **#267 verify-timeout crash on BOTH variants** (base: layer 36, 29/12 21:57 after a healthy 94.5 tok/s request; rdna2off: layer 29, 30/12 05:30, restarted) — evidence in A.25 |
-| `custom/v0.2.46` | `v0.2.46` (`d339af10f…`) | `aa80dc52c…` | GPU-PV port + nemochonk registered-pages fallback (wip) + **NemoChonk KV-host step 1** (Claude's port of `551e25551…`, commit `aa80dc52c…`) | engine 0.1.98 — built (Qwen4 dist + zip; NemoChonk ncx rebuilt clean after the KV-host apply, 2/2 targets) | Qwen4 **PASSED** (operator browser test 2026-12-30, both variants; NemoChonk not yet tested) | decode slower than earlier versions per operator report — log samples (NOT a controlled comparison, A.25): rdna2off 23.4–28.3 tok/s at 539k–551k-token context (KV streaming 1.68e9 block reads, 382 GB from RAM), base ~62–64 tok/s at ~25k; **ROOT-CAUSED 30/12 (A.26): `STRATA_PCIE_SIDE` default-on (upstream `297af6e25`, PR #12051; off in 0.2.45; our tree `gfx103_extra.hpp:77` + both startup logs list 26 switches incl. PCIE_SIDE vs 25 on 0.2.45) — with `"STRATA_PCIE_SIDE": "0"` in the config env the operator reports the rdna2off variant "very fast again" (provisional field confirmation; clean re-measurement pending; VMware was open, no-reboot variability caveat)**; **no #267 in the 30/12 logs** (both variants; rdna2off shows 2 startups, reason not in the log); NemoChonk KV-host 1M on/off runtime comparison **PENDING** (protocol: same prompt, `NCX_KV_RESIDENT=4096`, with and without `NCX_KV_HOST=1`; log diagnostic `[ncx] KV host:`) |
+| `custom/v0.2.46` | `v0.2.46` (`d339af10f…`) | `aa80dc52c…` | GPU-PV port + nemochonk registered-pages fallback (wip) + **NemoChonk KV-host step 1** (Claude's port of `551e25551…`, commit `aa80dc52c…`) | engine 0.1.98 — built (Qwen4 dist + zip; NemoChonk ncx rebuilt clean after the KV-host apply, 2/2 targets) | Qwen4 **PASSED** (operator browser test 2026-12-30, both variants; NemoChonk not yet tested) | decode slower than earlier versions per operator report — log samples (NOT a controlled comparison, A.25): rdna2off 23.4–28.3 tok/s at 539k–551k-token context (KV streaming 1.68e9 block reads, 382 GB from RAM), base ~62–64 tok/s at ~25k; **ROOT-CAUSED 30/12 (A.26): `STRATA_PCIE_SIDE` default-on (upstream `297af6e25`, PR #12051; off in 0.2.45; our tree `gfx103_extra.hpp:77` + both startup logs list 26 switches incl. PCIE_SIDE vs 25 on 0.2.45) — with `"STRATA_PCIE_SIDE": "0"` in the config env the operator reports the rdna2off variant "very fast again" (field-confirmed twice + LOG EVIDENCE, A.27: new startup lists 25 switches WITHOUT PCIE_SIDE; decode 84.8–122.0 tok/s at 83k–128k context, KV 97.8% VRAM hit — 0.2.45-class; both Qwen4 configs now carry the line, base variant not yet re-run; clean post-reboot baseline pending; VMware was open, no-reboot variability caveat)**; **no #267 in the 30/12 logs** (both variants; rdna2off shows 2 startups, reason not in the log); NemoChonk KV-host 1M on/off runtime comparison **PENDING** (protocol: same prompt, `NCX_KV_RESIDENT=4096`, with and without `NCX_KV_HOST=1`; log diagnostic `[ncx] KV host:`) |
 
 Publication state (2026-12-30, verified by `ls-remote`): **pushed** — `custom/v0.2.36.1`,
 `custom/v0.2.42`, `custom/v0.2.44`, `custom/v0.2.44-nemochonk-gpup` (fast-forward
@@ -520,6 +520,26 @@ unchanged and stays the v0.2.37 release trunk; future integration branches follo
   deleted) — see the activity section above.
 
 ## Revision history
+
+- 2026-12-30: controlled update A.27 — **the 0.2.46 slowdown fix is field-confirmed twice, with log
+  evidence** (extends A.26; private details D83–D85, local archive §18). (1) Log verification of
+  the fixed rdna2off run (`strata-0.2.46-rdna2off.log`, last write 2026-12-30 22:04): the new
+  startup declares **25 exact speed switches on by default, WITHOUT PCIE_SIDE** (the two earlier
+  startups the same day listed 26 incl. it) — the config line took effect, exactly the diagnostic
+  recorded at A.26. (2) Decode samples of the fixed session: **84.8–122.0 tok/s at 83k–128k-token
+  context** (KV streaming 97.8% VRAM hit, expert PCIe reads 1.2%) — 0.2.45-class (reference
+  83–123.5 at 431–440k); the slow phase measured 23.4–28.3 at 539–551k. (3) `STRATA_PCIE_SIDE: "0"`
+  is now in the env of **both** Qwen4 0.2.46 configs (operator directive: "tutte le QWen4 hanno
+  PCIE_SIDE=0"); the BASE variant has NOT been re-run since (its log stops before the edit) — its
+  fix is in place but field-untested. (4) NemoChonk: two PCIE_SIDE=0 test configs + launchers
+  prepared (copies; originals untouched; separate logs; port 18094) for the operator's pending
+  benefit test — NemoChonk has never run on 0.2.46, and the side-path gate (verify.cpp:5411) is
+  unverified for this family, so the test is informative either way. Caveats standing: the fixed
+  session ran at ≤128k context vs the slow samples' 539–597k (same-context check open); tests ran
+  with VMware open and without a reboot (operator variability note); a clean post-reboot baseline
+  remains the step that pins the number. No branch changed this session: `custom/v0.2.46` stays at
+  `aa80dc52c…` (already published); all artefacts of this update are machine-local (§18) or in this
+  registry.
 
 - 2026-12-30: controlled update A.26 — **the 0.2.46 decode slowdown is root-caused in the field:
   `STRATA_PCIE_SIDE` default-on.** Claude's candidate (third reply, 30/12): 0.2.46 turns
