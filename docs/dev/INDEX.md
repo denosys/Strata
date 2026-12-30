@@ -3,10 +3,11 @@
 Protocol: GIT-WORKFLOW C2.5 r5 (materialized: GIT-WORKFLOW.md v1.0 at the repository root, WS-B).
 This file is the official registry. External resilience copy: external local archive
 (identity verified by SHA256 at every synchronization).
-Last update: 2026-12-30 — A.24 (Claude's NemoChonk KV-host port applied to `custom/v0.2.46`
-  as `aa80dc52c…` — `git am` exit 0, ncx rebuilt clean, branch pushed and `ls-remote` verified;
-  1M on/off test configs made, runtime comparison **pending**. A.23, same day: four pending refs
-  pushed (`workflow` scope granted); Qwen4 0.2.46 runtime **passed** on both variants.)
+Last update: 2026-12-30 — A.25 (**correction**: `custom/v0.2.45` WAS run 29–30/12 on both
+  variants and hit the **#267 verify-timeout** crash; the #267 timeline is now evidenced across
+  0.2.42/0.2.44/0.2.45, absent on 0.2.36.1 and 0.2.46 so far; decode samples recorded — no
+  controlled comparison yet. A.24, same day: NemoChonk KV-host applied as `aa80dc52c…`, rebuilt,
+  pushed.)
 
 ## Rules for this registry
 
@@ -469,9 +470,9 @@ the state, not the machine.
 | `custom/v0.2.36.1` | `v0.2.36.1` (`5e99cab09…`) | `093044231…` | port `164320279…` + dflash2 guarded-host-buffers fix | engine 0.1.89 — built | **PASSED** (browser tests; daily driver since 2026-12-26) | — |
 | `custom/v0.2.42` | `v0.2.42` (`64056e7d7…`) | `0eafee7af…` | GPU-PV fix series incl. stale-HIP-last-error clearing | engine 0.1.94 — built | **PASSED** (browser tests 2026-12-27) | `STRATA_RDNA2_PERF=0` measured ≈ ×1.85 decode on this hardware class |
 | `custom/v0.2.44` | `v0.2.44` (`464a7bde8…`) | `8816d161a…` | GPU-PV fix port | engine 0.1.96 — built | **PASSED** (browser tests 2026-12-27) | — |
-| `custom/v0.2.44-nemochonk-gpup` | as above | `551e25551…` | + NemoChonk KV-host step 1 (`NCX_KV_HOST=1`, K/V in mapped host RAM) | NemoChonk ncx — built | **PASSED** at 1M context (q8_0 KV) | decode variability ~24–26 vs ~14 tok/s, undiagnosed; crashes 0.2.42→0.2.45 unexplained |
-| `custom/v0.2.45` | `v0.2.45` (`233fe3b3d…`) | `a369f4369…` | GPU-PV port + nemochonk registered-pages fallback (wip) | engine 0.1.97 — built (upstream VGPR-spill gate disabled: 89 violations on `native_mmvq_il_pf_kernel`, attribution undetermined) | **NOT RUN** | spill-gate violations; no runtime test yet |
-| `custom/v0.2.46` | `v0.2.46` (`d339af10f…`) | `aa80dc52c…` | GPU-PV port + nemochonk registered-pages fallback (wip) + **NemoChonk KV-host step 1** (Claude's port of `551e25551…`, commit `aa80dc52c…`) | engine 0.1.98 — built (Qwen4 dist + zip; NemoChonk ncx rebuilt clean after the KV-host apply, 2/2 targets) | Qwen4 **PASSED** (operator browser test 2026-12-30, both variants; NemoChonk not yet tested) | decode reported slower than earlier versions (operator report, no tok/s numbers captured); NemoChonk KV-host 1M on/off runtime comparison **PENDING** (protocol: same prompt, `NCX_KV_RESIDENT=4096`, with and without `NCX_KV_HOST=1`; log diagnostic `[ncx] KV host:`) |
+| `custom/v0.2.44-nemochonk-gpup` | as above | `551e25551…` | + NemoChonk KV-host step 1 (`NCX_KV_HOST=1`, K/V in mapped host RAM) | NemoChonk ncx — built | **PASSED** at 1M context (q8_0 KV) | decode variability ~24–26 vs ~14 tok/s, undiagnosed; the 0.2.42→0.2.45 crashes are NOW EVIDENCED as #267 verify-timeout (A.25: 0.2.42 rdna2off ×3, 0.2.44 rdna2off ×1 — the 29/12 "everything crashed" of the handoff §5 — 0.2.45 both variants ×1) |
+| `custom/v0.2.45` | `v0.2.45` (`233fe3b3d…`) | `a369f4369…` | GPU-PV port + nemochonk registered-pages fallback (wip) | engine 0.1.97 — built (upstream VGPR-spill gate disabled: 89 violations on `native_mmvq_il_pf_kernel`, attribution undetermined) | **RUN 29–30/12, both variants** (operator; A.25 — the earlier "NOT RUN" was wrong) | spill-gate violations; **#267 verify-timeout crash on BOTH variants** (base: layer 36, 29/12 21:57 after a healthy 94.5 tok/s request; rdna2off: layer 29, 30/12 05:30, restarted) — evidence in A.25 |
+| `custom/v0.2.46` | `v0.2.46` (`d339af10f…`) | `aa80dc52c…` | GPU-PV port + nemochonk registered-pages fallback (wip) + **NemoChonk KV-host step 1** (Claude's port of `551e25551…`, commit `aa80dc52c…`) | engine 0.1.98 — built (Qwen4 dist + zip; NemoChonk ncx rebuilt clean after the KV-host apply, 2/2 targets) | Qwen4 **PASSED** (operator browser test 2026-12-30, both variants; NemoChonk not yet tested) | decode slower than earlier versions per operator report — log samples (NOT a controlled comparison, A.25): rdna2off 23.4–28.3 tok/s at 539k–551k-token context (KV streaming 1.68e9 block reads, 382 GB from RAM), base ~62–64 tok/s at ~25k; **no #267 in the 30/12 logs** (both variants; rdna2off shows 2 startups, reason not in the log); NemoChonk KV-host 1M on/off runtime comparison **PENDING** (protocol: same prompt, `NCX_KV_RESIDENT=4096`, with and without `NCX_KV_HOST=1`; log diagnostic `[ncx] KV host:`) |
 
 Publication state (2026-12-30, verified by `ls-remote`): **pushed** — `custom/v0.2.36.1`,
 `custom/v0.2.42`, `custom/v0.2.44`, `custom/v0.2.44-nemochonk-gpup` (fast-forward
@@ -519,6 +520,29 @@ unchanged and stays the v0.2.37 release trunk; future integration branches follo
   deleted) — see the activity section above.
 
 ## Revision history
+
+- 2026-12-30: controlled update A.25 — **correction: 0.2.45 WAS run, and the #267 crash
+  timeline is now evidenced.** Found after the operator pointed out that 0.2.45 logs exist; the
+  A.22/A.23 "NOT RUN" row and the agent's same-day statement "the 0.2.45 log does not exist"
+  were BOTH false (an M15-class failure: asserted from the registry instead of checking the
+  filesystem). Per the no-overwrite rule the earlier entries stand and this one supersedes them.
+  Facts from the operational logs (local archive, outside this repository, §18): (1)
+  `custom/v0.2.45` was run by the operator on BOTH variants: base
+  (`strata-0.2.45-newbuild.log`, copy `-crash-2156.log`, 29/12 21:57) — server up (engine
+  0.1.97), a healthy request at 94.5 tok/s (940 generated, expert cache 96.7%, KV 99.93% VRAM),
+  then `native ERR verify: timed out at layer 36 ... (#267)`; rdna2off
+  (`strata-0.2.45-rdna2off.log`, 178,197 B, three startups) — the same error at layer 29
+  (30/12 05:30), server restarted, last write 08:12. (2) The same #267 verify-timeout appears
+  on: 0.2.42 rdna2off ×3 (layers 0/12/16, 27/12 00:24/14:39/16:14) and 0.2.44 rdna2off ×1
+  (layer 14, 29/12 19:00 — the unexplained "everything crashed" of the 2026-12-29 handoff §5 is
+  thereby identified). (3) 0.2.36.1 (both logs) and 0.2.46 (both logs, 30/12): ZERO #267
+  occurrences so far. (4) Decode samples — NOT a controlled comparison (different contexts and
+  variants): 0.2.45 rdna2off 91.5–123.5 tok/s on short-context generations (incl. 19,967 and
+  30,103 generated tokens); 0.2.46 base ~62–64 tok/s at ~25k context; 0.2.46 rdna2off
+  23.4–28.3 tok/s at 539k–551k-token context. The operator's "slower" report is consistent
+  with the huge-context samples, but the same-request comparison Claude asked for is still
+  missing. (5) The engine message references upstream issue **#267**; the evidence lines above
+  are what Claude asked for regarding the 0.2.42→0.2.45 crashes. Rows updated accordingly.
 
 - 2026-12-30: controlled update A.24 — NemoChonk KV-host on `custom/v0.2.46`. Claude delivered
   the KV-host step-1 port of `551e25551…` to v0.2.46 as two files (both archived per §15 with
