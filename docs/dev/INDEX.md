@@ -3,10 +3,11 @@
 Protocol: GIT-WORKFLOW C2.5 r5 (materialized: GIT-WORKFLOW.md v1.0 at the repository root, WS-B).
 This file is the official registry. External resilience copy: external local archive
 (identity verified by SHA256 at every synchronization).
-Last update: 2026-12-30 — A.22 (fork reorganization: `main` is now the fork-wide trunk carrying
-  `GIT-WORKFLOW.md` and this registry; the new section **Porting activities (custom/v0.2.x)**
-  records every porting branch with its state; publication state recorded. A.21, 2026-12-25:
-  the working-tree exception was moved out of the repository; the tree is **state 1, clean**.)
+Last update: 2026-12-30 — A.23 (the four pending refs pushed after the token's `workflow`
+  scope was granted, `ls-remote` verified; `custom/v0.2.46` runtime test PASSED by the operator
+  on both Qwen4 variants, reported slower than earlier versions — no numbers captured. A.22,
+  same day: fork reorganization — `main` = fork-wide trunk; new section **Porting activities
+  (custom/v0.2.x)**.)
 
 ## Rules for this registry
 
@@ -471,16 +472,18 @@ the state, not the machine.
 | `custom/v0.2.44` | `v0.2.44` (`464a7bde8…`) | `8816d161a…` | GPU-PV fix port | engine 0.1.96 — built | **PASSED** (browser tests 2026-12-27) | — |
 | `custom/v0.2.44-nemochonk-gpup` | as above | `551e25551…` | + NemoChonk KV-host step 1 (`NCX_KV_HOST=1`, K/V in mapped host RAM) | NemoChonk ncx — built | **PASSED** at 1M context (q8_0 KV) | decode variability ~24–26 vs ~14 tok/s, undiagnosed; crashes 0.2.42→0.2.45 unexplained |
 | `custom/v0.2.45` | `v0.2.45` (`233fe3b3d…`) | `a369f4369…` | GPU-PV port + nemochonk registered-pages fallback (wip) | engine 0.1.97 — built (upstream VGPR-spill gate disabled: 89 violations on `native_mmvq_il_pf_kernel`, attribution undetermined) | **NOT RUN** | spill-gate violations; no runtime test yet |
-| `custom/v0.2.46` | `v0.2.46` (`d339af10f…`) | `6c33be54f…` | GPU-PV port + nemochonk registered-pages fallback (wip) | engine 0.1.98 — built (Qwen4 dist + zip; NemoChonk ncx built clean, 39/39) | **NOT RUN** | KV-host absent (awaiting the port of `551e25551`); no runtime test yet |
+| `custom/v0.2.46` | `v0.2.46` (`d339af10f…`) | `6c33be54f…` | GPU-PV port + nemochonk registered-pages fallback (wip) | engine 0.1.98 — built (Qwen4 dist + zip; NemoChonk ncx built clean, 39/39) | **PASSED** (operator browser test 2026-12-30, both Qwen4 variants; NemoChonk not yet tested) | decode reported slower than earlier versions (operator report, no tok/s numbers captured); KV-host absent (awaiting the port of `551e25551`) |
 
 Publication state (2026-12-30, verified by `ls-remote`): **pushed** — `custom/v0.2.36.1`,
 `custom/v0.2.42`, `custom/v0.2.44`, `custom/v0.2.44-nemochonk-gpup` (fast-forward
 `b9cfcc5cc…` → `551e25551…`), `upstream/v0.2.36.1`, `upstream/v0.2.37`, `upstream/v0.2.42`,
 `upstream/v0.2.44`; the five historical branches `cline/registered-host-pages-v0.2.37` and
 `work/v0.2.37/{docs-regeneration, fork-branding, git-workflow-doc, multi-tool-pointers}`;
-the tag `v0.2.36.1`. **Pending push** (GitHub rejects them while the stored token lacks the
-`workflow` scope, because upstream changed `.github/workflows/backends.yml` between v0.2.37 and
-v0.2.45): `custom/v0.2.45`, `custom/v0.2.46`, `upstream/v0.2.45`, `upstream/v0.2.46`.
+the tag `v0.2.36.1`. **Pushed 2026-12-30** after the token's `workflow` scope was granted
+(the earlier rejections were that missing scope — upstream changed
+`.github/workflows/backends.yml` between v0.2.37 and v0.2.45): `custom/v0.2.45` (`a369f4369…`),
+`custom/v0.2.46` (`6c33be54f…`), `upstream/v0.2.45` (`233fe3b3d…`), `upstream/v0.2.46`
+(`d339af10f…`) — all four verified by `ls-remote` after the push.
 Standing rule (operator, 2026-12-30): a porting branch is pushed **in the session that produces
 it**; a push failure is a blocking open item, reported the same session.
 
@@ -515,6 +518,20 @@ unchanged and stays the v0.2.37 release trunk; future integration branches follo
   deleted) — see the activity section above.
 
 ## Revision history
+
+- 2026-12-30: controlled update A.23 — publication and runtime state. (1) The four refs pending
+  since A.22 (`custom/v0.2.45`, `custom/v0.2.46`, `upstream/v0.2.45`, `upstream/v0.2.46`) were
+  pushed under single explicit refspecs, no force, after the operator granted the token's
+  `workflow` scope; all four verified by `ls-remote` at the expected SHAs (`a369f4369…`,
+  `6c33be54f…`, `233fe3b3d…`, `d339af10f…`). The `workflow`-scope rejection recorded at A.22 is
+  hereby closed — the fork is complete: `main` (trunk) + `upstream/v0.2.36.1…v0.2.46` +
+  `custom/v0.2.36.1…v0.2.46` + `rel/v0.2.37`. (2) `custom/v0.2.46` runtime test: **PASSED** —
+  the operator tested both Qwen4 variants (base and rdna2off) from the browser on 2026-12-30
+  and reports they work, though slower than earlier versions; no tok/s numbers were captured,
+  so the slowdown is recorded as an operator report, not a measurement (directionally
+  consistent with the per-version decline recorded for earlier releases, but not a controlled
+  measurement). NemoChonk 0.2.46 is built but NOT runtime-tested yet. (3) The Porting
+  activities table, the publication state and the header updated accordingly.
 
 - 2026-12-30: controlled update A.22 — **fork reorganization** (operator directive 2026-12-30:
   the fork must show the official upstream releases next to the fork's `custom` branches, and
