@@ -476,6 +476,7 @@ struct DeviceWorkspace {
     std::vector<__half*> df_cache_v;
 
     size_t alloc_bytes = 0;
+    size_t host_kv_bytes = 0;
 
     template <typename T>
     T* alloc(size_t count) {
@@ -489,11 +490,25 @@ struct DeviceWorkspace {
         return p;
     }
 
+    // Global K/V the planner keeps out of VRAM: mapped host memory, read and written by the GPU only.  Under Hyper-V
+    // GPU-P cudaHostAlloc falls back to registered pages (glimmer_hip_compat.hpp).
+    void* alloc_host_kv(size_t bytes) {
+        host_kv_.reserve(host_kv_.size() + 1);
+        GLIMMER_CUDA_CHECK(cudaSetDevice(dev));
+        void* hp = nullptr;
+        GLIMMER_CUDA_CHECK(cudaHostAlloc(&hp, bytes, cudaHostAllocMapped | cudaHostAllocPortable));
+        host_kv_.push_back(hp);
+        void* dp = nullptr;
+        GLIMMER_CUDA_CHECK(cudaHostGetDevicePointer(&dp, hp, 0));
+        host_kv_bytes += bytes;
+        return dp;
+    }
+
     ~DeviceWorkspace() { free_all(); }
 
     void free_all() {
         const bool any_gpu = (stream || copy_out_stream || copy_in_stream ||
-                              ev_emb_h2d || ev_tok_h2d || !ptrs_.empty() || !vmm_k.empty() || !vmm_v.empty());
+                              ev_emb_h2d || ev_tok_h2d || !ptrs_.empty() || !host_kv_.empty() || !vmm_k.empty() || !vmm_v.empty());
         if (any_gpu) cudaSetDevice(dev);
 
         ev_emb_h2d.reset();
@@ -515,6 +530,9 @@ struct DeviceWorkspace {
         vmm_v.clear();
         for (void* p : ptrs_) cudaFree(p);
         ptrs_.clear();
+        for (void* p : host_kv_) cudaFreeHost(p);
+        host_kv_.clear();
+        host_kv_bytes = 0;
         if (copy_out_stream) { cudaStreamDestroy(copy_out_stream); copy_out_stream = nullptr; }
         if (copy_in_stream) { cudaStreamDestroy(copy_in_stream); copy_in_stream = nullptr; }
         if (stream) { cudaStreamDestroy(stream); stream = nullptr; }
@@ -523,6 +541,7 @@ struct DeviceWorkspace {
 
 private:
     std::vector<void*> ptrs_;
+    std::vector<void*> host_kv_;
 };
 
 int32_t sample_from_logits(const float* logits, int vocab, const SampleOptions& opts, std::mt19937_64& rng) {
@@ -1890,14 +1909,31 @@ struct GlimmerEngine::Impl {
                 w.vmm_k.resize(static_cast<size_t>(cfg.n_layers));
                 w.vmm_v.resize(static_cast<size_t>(cfg.n_layers));
 
+                int can_map_host_kv = 0;
+                (void)cudaDeviceGetAttribute(&can_map_host_kv, cudaDevAttrCanMapHostMemory, d);
+                int host_kv_layers = 0;
+
                 for (int l = 0; l < cfg.n_layers; ++l) {
                     if (model.layers[l].device != d) continue;
                     const bool is_full = (cfg.sw_pattern[l] == 0);
+                    const bool spill_to_host = is_full && can_map_host_kv != 0 &&
+                        global_layer_idx[static_cast<size_t>(l)] >= plan.kv_resident_layers;
                     const KvMode lkv = is_full ? global_kv_mode : swa_kv_mode;
                     const size_t rb = is_full ? global_row_bytes : swa_row_bytes;
                     const int cap = is_full ? max_ctx : target_swa_alloc_cap;
                     const size_t total_bytes = static_cast<size_t>(cap) * rb;
-                    if (elastic && is_full && strata::nemochonk::nc_vmm_granularity(d) > 0) {
+                    if (spill_to_host) {
+                        void* pk = w.alloc_host_kv(total_bytes);
+                        void* pv = w.alloc_host_kv(total_bytes);
+                        if (lkv == KvMode::Fp16) {
+                            w.cache_k[l] = static_cast<__half*>(pk);
+                            w.cache_v[l] = static_cast<__half*>(pv);
+                        } else {
+                            w.cache_k8[l] = static_cast<int8_t*>(pk);
+                            w.cache_v8[l] = static_cast<int8_t*>(pv);
+                        }
+                        ++host_kv_layers;
+                    } else if (elastic && is_full && strata::nemochonk::nc_vmm_granularity(d) > 0) {
                         const size_t init_bytes = static_cast<size_t>(std::min(cap, kv_init_tokens)) * rb;
                         if (!w.vmm_k[l].init(d, total_bytes, init_bytes) ||
                             !w.vmm_v[l].init(d, total_bytes, init_bytes)) {
@@ -1923,6 +1959,11 @@ struct GlimmerEngine::Impl {
                         w.cache_k8[l] = w.alloc<int8_t>(total_bytes);
                         w.cache_v8[l] = w.alloc<int8_t>(total_bytes);
                     }
+                }
+                if (host_kv_layers > 0) {
+                    std::fprintf(stderr, "[glimmer] device %d: %d of %d global K/V layers in host RAM (%.1f MiB)\n",
+                                 d, host_kv_layers, n_global_layers,
+                                 static_cast<double>(w.host_kv_bytes) / (1024.0 * 1024.0));
                 }
                 if (elastic && strata::nemochonk::nc_vmm_granularity(d) > 0) kv_mapped_tokens = std::min(max_ctx, kv_init_tokens); else if (elastic) { elastic = false; std::fprintf(stderr, "[glimmer] HIP VMM unsupported on device %d; using static KV pool\n", d); }
             }
@@ -3461,6 +3502,7 @@ struct GlimmerEngine::Impl {
             if (cfg.sw_pattern[l] != 0) continue;
             const int d = model.layers[l].device;
             auto& w = ws[d];
+            if (!w.vmm_k[l].base) continue;  // this layer's K/V is in host RAM
             const size_t prev = w.vmm_k[l].mapped_bytes + w.vmm_v[l].mapped_bytes;
             const size_t add_est = (need_bytes * 2u > prev) ? (need_bytes * 2u - prev) : 0u;
             if (add_est > 0 && !repacked_entries.empty()) {
