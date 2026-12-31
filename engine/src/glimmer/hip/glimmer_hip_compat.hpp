@@ -44,6 +44,11 @@
 #if defined(_WIN32)
 #include <windows.h>
 #include <dxgi1_4.h>
+#include <malloc.h>
+#include <atomic>
+#include <mutex>
+#include <new>
+#include <unordered_set>
 #endif
 
 // ---- BF16 type aliases & helpers ----
@@ -277,6 +282,91 @@ inline hipError_t mem_get_info(size_t* free_bytes, size_t* total_bytes) {
     return hipSuccess;
 }
 
+#if defined(_WIN32)
+// Hyper-V GPU-P refuses every hipHostMalloc (#10086): register ordinary Windows pages instead, only when even a 4 KiB
+// pinned allocation is refused.  Same policy and STRATA_HIP_STAGING_HOST_REGISTER setting as hip_compat/cuda_runtime.h
+// ("0" = never, "1" = always).  Glimmer has its own compat header, so the main engine's fallback does not reach it.
+struct RegisteredHost {
+    std::mutex mu;
+    std::unordered_set<void*> pages;
+    std::atomic<bool> any{false};
+};
+inline RegisteredHost& registered_host() { static RegisteredHost r; return r; }
+
+inline hipError_t host_free_driver(void* p) {
+#if HIP_VERSION_MAJOR < 7
+    return hipHostFree(p);
+#else
+    return hipFreeHost(p);
+#endif
+}
+
+inline bool host_pinning_unavailable() {
+    static const bool absent = [] {
+        const char* v = std::getenv("STRATA_HIP_STAGING_HOST_REGISTER");
+        if (v && (v[0] == '0' || v[0] == '1') && v[1] == '\0') return v[0] == '1';
+        void* p = nullptr;
+        const hipError_t e = hipHostMalloc(&p, 4096, hipHostMallocMapped | hipHostMallocCoherent);
+        if (e == hipSuccess) {
+            (void)host_free_driver(p);
+            return false;
+        }
+        (void)hipGetLastError();
+        return e == hipErrorOutOfMemory;
+    }();
+    return absent;
+}
+
+inline hipError_t host_alloc_registered(void** out, size_t bytes, unsigned int flags) {
+    constexpr size_t page = 4096;
+    if (!out || bytes == 0 || bytes > SIZE_MAX - (page - 1)) return hipErrorInvalidValue;
+    const size_t n = (bytes + page - 1) & ~(page - 1);
+    void* p = _aligned_malloc(n, page);
+    if (!p) return hipErrorOutOfMemory;
+    unsigned int reg = 0u;
+    if ((flags & cudaHostAllocMapped) != 0u) reg |= hipHostRegisterMapped;
+    if ((flags & cudaHostAllocPortable) != 0u) reg |= hipHostRegisterPortable;
+    const hipError_t e = hipHostRegister(p, n, reg);
+    if (e != hipSuccess) {
+        _aligned_free(p);
+        (void)hipGetLastError();
+        return e;
+    }
+    try {
+        std::lock_guard<std::mutex> g(registered_host().mu);
+        registered_host().pages.insert(p);
+        registered_host().any.store(true, std::memory_order_release);
+    } catch (const std::bad_alloc&) {
+        if (hipHostUnregister(p) == hipSuccess) _aligned_free(p);
+        return hipErrorOutOfMemory;
+    }
+    static const bool told = [] {
+        std::fprintf(stderr, "strata-glimmer: hipHostMalloc is unavailable on this system: host buffers use registered pages\n");
+        return true;
+    }();
+    (void)told;
+    *out = p;
+    return hipSuccess;
+}
+
+inline hipError_t host_free(void* p) {
+    bool mine = false;
+    if (registered_host().any.load(std::memory_order_acquire)) {
+        std::lock_guard<std::mutex> g(registered_host().mu);
+        mine = registered_host().pages.count(p) != 0;
+    }
+    if (!mine) return host_free_driver(p);
+    const hipError_t e = hipHostUnregister(p);
+    if (e != hipSuccess) return e;  // still pinned: leaking is safer than releasing
+    {
+        std::lock_guard<std::mutex> g(registered_host().mu);
+        registered_host().pages.erase(p);
+    }
+    _aligned_free(p);
+    return hipSuccess;
+}
+#endif
+
 template <typename T>
 inline hipError_t host_alloc(T** ptr, size_t bytes, unsigned int flags = cudaHostAllocDefault) {
 #if defined(_WIN32)
@@ -284,8 +374,15 @@ inline hipError_t host_alloc(T** ptr, size_t bytes, unsigned int flags = cudaHos
     if ((flags & cudaHostAllocMapped) != 0u) {
         flags |= hipHostMallocCoherent;
     }
-#endif
+    const hipError_t e = hipHostMalloc(reinterpret_cast<void**>(ptr), bytes, flags);
+    if (e != hipSuccess) {
+        (void)hipGetLastError();  // a handled failure must not be reported by the next kernel check
+        if (host_pinning_unavailable()) return host_alloc_registered(reinterpret_cast<void**>(ptr), bytes, flags);
+    }
+    return e;
+#else
     return hipHostMalloc(reinterpret_cast<void**>(ptr), bytes, flags);
+#endif
 }
 
 template <typename T>
@@ -295,7 +392,14 @@ inline hipError_t host_get_device_pointer(T** dev_ptr, void* host_ptr, unsigned 
 
 template <typename T>
 inline hipError_t malloc_host(T** ptr, size_t bytes) {
-    return hipHostMalloc(reinterpret_cast<void**>(ptr), bytes, hipHostMallocDefault);
+    const hipError_t e = hipHostMalloc(reinterpret_cast<void**>(ptr), bytes, hipHostMallocDefault);
+#if defined(_WIN32)
+    if (e != hipSuccess) {
+        (void)hipGetLastError();
+        if (host_pinning_unavailable()) return host_alloc_registered(reinterpret_cast<void**>(ptr), bytes, 0u);
+    }
+#endif
+    return e;
 }
 
 template <typename Kernel>
@@ -349,6 +453,10 @@ inline bool gcn_has_wmma(const char* gcn) noexcept {
 #define cudaHostAlloc(...) (::strata::glimmer::hip_compat::host_alloc(__VA_ARGS__))
 #define cudaHostGetDevicePointer(...) (::strata::glimmer::hip_compat::host_get_device_pointer(__VA_ARGS__))
 #define cudaMallocHost(...) (::strata::glimmer::hip_compat::malloc_host(__VA_ARGS__))
+#if defined(_WIN32)
+#undef cudaFreeHost
+#define cudaFreeHost ::strata::glimmer::hip_compat::host_free  // also releases registered pages
+#endif
 #define cudaFuncSetAttribute(...) (::strata::glimmer::hip_compat::func_set_attribute(__VA_ARGS__))
 #define cudaGraphInstantiate(...) (::strata::glimmer::hip_compat::graph_instantiate(__VA_ARGS__))
 #endif
