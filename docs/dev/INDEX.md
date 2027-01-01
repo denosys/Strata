@@ -3,14 +3,14 @@
 Protocol: GIT-WORKFLOW C2.5 r5 (materialized: GIT-WORKFLOW.md v1.0 at the repository root, WS-B).
 This file is the official registry. External resilience copy: external local archive
 (identity verified by SHA256 at every synchronization).
-Last update: 2027-01-01 — A.29 (**0.2.48 port applied and built**: Claude's 4-commit series
-  (GPU-PV fixes, nemochonk fallback, nemochonk KV-host adapted for the 0.2.48 dynamic VRAM K/V,
-  glimmer registered-pages) on tag `v0.2.48` (`0ad1f3d24…`) + the Glimmer KV-host patch re-applied
-  with `--keep-cr` (no declared tree for this port — observed trees in the operational memory, D92);
-  `custom/v0.2.48` HEAD `0e3973962…`, pushed with `upstream/v0.2.48`, ls-remote verified.
-  Builds: Qwen4 dist (engine 0.1.100, gfx1030), NemoChonk ncx, and the Muse-Glimmer 1.5 30B
-  engine all built 2027-01-01; runtime tests pending. The A.28 header note is superseded by this
-  entry and stays valid for 0.2.47.)
+Last update: 2027-01-01 — A.30 (**community benchmark published as upstream PR #13073**: branch
+  `benchmark/community-rx-6900-xt-gpu-p` cut from **upstream** `main` (`0ad1f3d24…` = tag `v0.2.48`,
+  fetched by URL, no remote-config change) in the isolated worktree `C:\Dev\Strata\pr-bench`; HEAD
+  `b3397fccf…`, docs-only, 5 files; pushed to `origin` as a new branch with a single explicit refspec
+  (no force), ls-remote verified, fork `main` untouched (`5292c2c82…`). Upstream CI "Docs" check
+  succeeded. Open, awaiting maintainer review; worktree and branch kept until merge (removal =
+  separate authorization). The A.29 header note is superseded by this entry and stays valid for the
+  0.2.48 port.)
 
 ## Rules for this registry
 
@@ -534,6 +534,27 @@ unchanged and stays the v0.2.37 release trunk; future integration branches follo
 
 ## Revision history
 
+- 2027-01-01: controlled update A.30 — **community benchmark published as upstream PR #13073 (docs only).**
+  Submission of the community benchmark report (RX 6900 XT GPU-P guest, `Qwen4-35B-A3B` UD-Q4_K_XL)
+  following `docs/COMMUNITY_BENCHMARKS.md`. Branch `benchmark/community-rx-6900-xt-gpu-p` cut from
+  **upstream** `main` (`0ad1f3d24…`, = tag `v0.2.48`; fetched from the upstream URL, no remote-config
+  change) in the isolated worktree `C:\Dev\Strata\pr-bench` — the operational clone's tree untouched;
+  the branch does not follow the §3 `work/<release>/...` pattern because it targets upstream `main`,
+  not `rel/*`. HEAD `b3397fccf…`, 5 files, docs-only: the new report folder
+  `docs/bench-results/2027-01-01-community-rx-6900-xt-gpu-p-qwen4-35b-a3b-ud-q4-k-xl/` (README +
+  `results-run1.json` + `results-run2.json` — two same-day suite runs agreeing within ~2.5%; both
+  published, no cherry-picking), the entry in `docs/COMMUNITY_BENCHMARKS.md`, and the regenerated
+  `docs/bench-results/README.md` index. Checks run on the branch: `python tools/bench_results_index.py
+  --check` → ok; `python tools/check_links.py` → 149 pages, all local links resolve. Full
+  `python tools/check` **not run** (docs-only PR; several steps need tooling absent on this machine) —
+  recorded as "not run", never as "passed" (§11). Pushed to `origin` as a new branch with a single
+  explicit refspec `HEAD:refs/heads/benchmark/community-rx-6900-xt-gpu-p`, no force; ls-remote verified
+  (`b3397fccf…`); fork `main` untouched (`5292c2c82…`). Upstream PR:
+  https://github.com/Niko1221/Strata/pull/13073 — title `[Benchmark] …`, template filled verbatim;
+  upstream CI "Docs" check succeeded (8 s). Status: **open, awaiting maintainer review**. Worktree and
+  branch kept until merge; their removal is a separately authorized operation. The report references
+  upstream #12036 (GPU-P guest support) and #12878 (RDNA2 prefill regression on engine 0.1.99, noted
+  there as unverified on this setup).
 - 2027-01-01: controlled update A.29 — **the 0.2.48 port is applied, built and pushed.** Claude
   delivered `strata-gpup-v0.2.48.mbox` (`E8272FDB…`, SHA256 matching his declaration, 4 commits —
   the GPU-PV fix series, the nemochonk registered-pages fallback, the NemoChonk KV-host step 1
