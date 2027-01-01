@@ -3,13 +3,14 @@
 Protocol: GIT-WORKFLOW C2.5 r5 (materialized: GIT-WORKFLOW.md v1.0 at the repository root, WS-B).
 This file is the official registry. External resilience copy: external local archive
 (identity verified by SHA256 at every synchronization).
-Last update: 2026-12-31 — A.28 (**0.2.47 port applied and built**: Claude's 3-commit series
-  (GPU-PV fixes, nemochonk fallback, KV-host now in-tree) + the new Muse-Glimmer registered-pages
-  patch applied on tag `v0.2.47` (`03bfd7fa6…`); both declared trees reproduced EXACTLY;
-  `custom/v0.2.47` HEAD `15801bd2c…`, pushed with `upstream/v0.2.47`, ls-remote verified.
-  Builds: Qwen4 dist (engine 0.1.99, gfx1030), NemoChonk ncx, and the new Muse-Glimmer 1.5 30B
-  engine (UD-Q4_K_XL) all built 2026-12-31; runtime tests pending. The A.26/A.27 header note
-  (0.2.46 PCIE_SIDE field fix) is superseded by this entry and stays valid for 0.2.46.)
+Last update: 2027-01-01 — A.29 (**0.2.48 port applied and built**: Claude's 4-commit series
+  (GPU-PV fixes, nemochonk fallback, nemochonk KV-host adapted for the 0.2.48 dynamic VRAM K/V,
+  glimmer registered-pages) on tag `v0.2.48` (`0ad1f3d24…`) + the Glimmer KV-host patch re-applied
+  with `--keep-cr` (no declared tree for this port — observed trees in the operational memory, D92);
+  `custom/v0.2.48` HEAD `0e3973962…`, pushed with `upstream/v0.2.48`, ls-remote verified.
+  Builds: Qwen4 dist (engine 0.1.100, gfx1030), NemoChonk ncx, and the Muse-Glimmer 1.5 30B
+  engine all built 2027-01-01; runtime tests pending. The A.28 header note is superseded by this
+  entry and stays valid for 0.2.47.)
 
 ## Rules for this registry
 
@@ -475,7 +476,8 @@ the state, not the machine.
 | `custom/v0.2.44-nemochonk-gpup` | as above | `551e25551…` | + NemoChonk KV-host step 1 (`NCX_KV_HOST=1`, K/V in mapped host RAM) | NemoChonk ncx — built | **PASSED** at 1M context (q8_0 KV) | decode variability ~24–26 vs ~14 tok/s, undiagnosed; the 0.2.42→0.2.45 crashes are NOW EVIDENCED as #267 verify-timeout (A.25: 0.2.42 rdna2off ×3, 0.2.44 rdna2off ×1 — the 29/12 "everything crashed" of the handoff §5 — 0.2.45 both variants ×1) |
 | `custom/v0.2.45` | `v0.2.45` (`233fe3b3d…`) | `a369f4369…` | GPU-PV port + nemochonk registered-pages fallback (wip) | engine 0.1.97 — built (upstream VGPR-spill gate disabled: 89 violations on `native_mmvq_il_pf_kernel`, attribution undetermined) | **RUN 29–30/12, both variants** (operator; A.25 — the earlier "NOT RUN" was wrong) | spill-gate violations; **#267 verify-timeout crash on BOTH variants** (base: layer 36, 29/12 21:57 after a healthy 94.5 tok/s request; rdna2off: layer 29, 30/12 05:30, restarted) — evidence in A.25 |
 | `custom/v0.2.46` | `v0.2.46` (`d339af10f…`) | `aa80dc52c…` | GPU-PV port + nemochonk registered-pages fallback (wip) + **NemoChonk KV-host step 1** (Claude's port of `551e25551…`, commit `aa80dc52c…`) | engine 0.1.98 — built (Qwen4 dist + zip; NemoChonk ncx rebuilt clean after the KV-host apply, 2/2 targets) | Qwen4 **PASSED** (operator browser test 2026-12-30, both variants; NemoChonk not yet tested) | decode slower than earlier versions per operator report — log samples (NOT a controlled comparison, A.25): rdna2off 23.4–28.3 tok/s at 539k–551k-token context (KV streaming 1.68e9 block reads, 382 GB from RAM), base ~62–64 tok/s at ~25k; **ROOT-CAUSED 30/12 (A.26): `STRATA_PCIE_SIDE` default-on (upstream `297af6e25`, PR #12051; off in 0.2.45; our tree `gfx103_extra.hpp:77` + both startup logs list 26 switches incl. PCIE_SIDE vs 25 on 0.2.45) — with `"STRATA_PCIE_SIDE": "0"` in the config env the operator reports the rdna2off variant "very fast again" (field-confirmed twice + LOG EVIDENCE, A.27: new startup lists 25 switches WITHOUT PCIE_SIDE; decode 84.8–122.0 tok/s at 83k–128k context, KV 97.8% VRAM hit — 0.2.45-class; both Qwen4 configs now carry the line, base variant not yet re-run; clean post-reboot baseline pending; VMware was open, no-reboot variability caveat)**; **no #267 in the 30/12 logs** (both variants; rdna2off shows 2 startups, reason not in the log); NemoChonk KV-host 1M on/off runtime comparison **PENDING** (protocol: same prompt, `NCX_KV_RESIDENT=4096`, with and without `NCX_KV_HOST=1`; log diagnostic `[ncx] KV host:`) |
-| `custom/v0.2.47` | `v0.2.47` (`03bfd7fa6…`) | `15801bd2c…` | Claude's port (3-commit series): GPU-PV fixes (registered host pages, DFlash2 guarded buffers, stale-HIP-last-error clearing) + nemochonk registered-pages fallback + **NemoChonk KV-host step 1 — in the series this time** + **Muse-Glimmer registered-pages fallback (#10086)** | engine 0.1.99 — built (Qwen4 dist + zip; NemoChonk ncx; **strata-glimmer — first build of the new family; the CMake default arch list lacks gfx1030, passed explicitly**) | not run (built 2026-12-31; runtime tests pending) | spill-gate baseline REGENERATED upstream (native_mmvq entries 574→583; `check_hip_spills.py` unchanged) — gate-on unverified, `STRATA_HIP_SPILL_GATE=0` kept as in 0.2.45/0.2.46; `STRATA_PCIE_SIDE` still default-on → both Qwen4 0.2.47 configs carry `STRATA_PCIE_SIDE: "0"` (the A.26/A.27 field fix); Glimmer on RDNA2+GPU-P is a first-ever run |
+| `custom/v0.2.47` | `v0.2.47` (`03bfd7fa6…`) | `15801bd2c…` | Claude's port (3-commit series): GPU-PV fixes (registered host pages, DFlash2 guarded buffers, stale-HIP-last-error clearing) + nemochonk registered-pages fallback + **NemoChonk KV-host step 1 — in the series this time** + **Muse-Glimmer registered-pages fallback (#10086)** | engine 0.1.99 — built (Qwen4 dist + zip; NemoChonk ncx; **strata-glimmer — first build of the new family; the CMake default arch list lacks gfx1030, passed explicitly**) | not run (built 2026-12-31; runtime tests pending) — **EXCEPT the Glimmer 1M run of 2026-12-31 07:50**, which died `FAIL cudaMalloc(&p, bytes) (line 486): out of memory` (operator log, pasted to Claude; whether that exe included the KV-host rebuild recorded the same day is NOT established — the 0.2.48 1M run is the first definitive test) | spill-gate baseline REGENERATED upstream (native_mmvq entries 574→583; `check_hip_spills.py` unchanged) — gate-on unverified, `STRATA_HIP_SPILL_GATE=0` kept as in 0.2.45/0.2.46; `STRATA_PCIE_SIDE` still default-on → both Qwen4 0.2.47 configs carry `STRATA_PCIE_SIDE: "0"` (the A.26/A.27 field fix); Glimmer on RDNA2+GPU-P is a first-ever run |
+| `custom/v0.2.48` | `v0.2.48` (`0ad1f3d24…`) | `0e3973962…` | Claude's port (4-commit series): GPU-PV fixes + nemochonk fallback + **NemoChonk KV-host ADAPTED for the 0.2.48 dynamic VRAM K/V** (excluded when `NCX_KV_HOST=1`) + chat save/restore adapted to the new slot structure/staging copies + Glimmer registered-pages; **Glimmer KV-host patch re-applied on top** (`--keep-cr`; not in the fork, so not in the series — same `D9403439…` contribution as 2026-12-31, Claude re-verified it applies on the mbox unchanged and it is still needed: 0.2.48 does not modify the Glimmer engine) | engine 0.1.100 — built (Qwen4 dist + zip; NemoChonk ncx — exe 22,115,328 B, +6.5 MB vs 0.2.47, cause NOT investigated, reported to Claude; strata-glimmer — exe 11,544,576 B, the same size as 0.2.47+KV-host; gfx1030 explicit) | not run (built 2027-01-01; runtime tests pending) | spill-gate baseline moved upstream AGAIN (+222 lines v0.2.47→v0.2.48; `check_hip_spills.py`/`package_windows.py` unchanged) — gate kept off, gate-on unverified; `STRATA_PCIE_SIDE` now Linux-only by default for q4_lite (source-verified in-tree: gated `if (!windows)`, #12248; q4_lite default adds `STRATA_MMVQ_WIDE_EXACT=1`) → the `"0"` lines are redundant on Windows, kept per the operator's same-options choice; NemoChonk KV-host without `--parallel` > 1; Glimmer 1M = first definitive test of the KV-host patch (the 0.2.47 1M run died with the cudaMalloc OOM, A.28-era row above) |
 
 Publication state (2026-12-30, verified by `ls-remote`): **pushed** — `custom/v0.2.36.1`,
 `custom/v0.2.42`, `custom/v0.2.44`, `custom/v0.2.44-nemochonk-gpup` (fast-forward
@@ -494,6 +496,10 @@ it**; a push failure is a blocking open item, reported the same session.
 
 Pushed 2026-12-31 under the standing rule: `custom/v0.2.47` (`15801bd2c…`) and
 `upstream/v0.2.47` (`03bfd7fa6…`, the upstream tag commit), both single explicit refspecs,
+no force, ls-remote verified; `main` untouched by the porting pushes.
+
+Pushed 2027-01-01 under the standing rule: `custom/v0.2.48` (`0e3973962…`) and
+`upstream/v0.2.48` (`0ad1f3d24…`, the upstream tag commit), both single explicit refspecs,
 no force, ls-remote verified; `main` untouched by the porting pushes.
 
 Fork reorganization (A.22): the merge `7fe1fc228…` ("Merge rel/v0.2.37 in main", parents
@@ -528,6 +534,32 @@ unchanged and stays the v0.2.37 release trunk; future integration branches follo
 
 ## Revision history
 
+- 2027-01-01: controlled update A.29 — **the 0.2.48 port is applied, built and pushed.** Claude
+  delivered `strata-gpup-v0.2.48.mbox` (`E8272FDB…`, SHA256 matching his declaration, 4 commits —
+  the GPU-PV fix series, the nemochonk registered-pages fallback, the NemoChonk KV-host step 1
+  **adapted** (0.2.48's new HIP dynamic VRAM K/V is excluded when `NCX_KV_HOST=1` is active; chat
+  save/restore adapted to the new slot structure and staging copies) and the Glimmer registered-pages
+  fallback). The Glimmer KV-host patch (`strata-glimmer-kvhost-v0.2.47.patch`, `D9403439…` — the
+  same contribution as 2026-12-31, re-delivered; Claude re-verified it applies on the 0.2.48 mbox
+  unchanged and it is still needed: 0.2.48 does not modify the Glimmer engine) was applied with
+  `git am --keep-cr` as required. Applied on the fetched tag `v0.2.48` (`0ad1f3d24…`) in the fresh
+  porting clone; **Claude declared no tree SHA for this port** — the observed trees are recorded in
+  the operational memory (D92); HEAD `0e3973962…` on `custom/v0.2.48`, tree clean. Pushed per the
+  standing rule with `upstream/v0.2.48` (`0ad1f3d24…`), ls-remote verified; `main` untouched by the
+  porting pushes. Builds (2027-01-01): Qwen4 dist complete (engine **0.1.100**, archs [gfx1030],
+  zip 143,428,290 B, strata.exe 68,907,008 B); NemoChonk ncx built (exe 22,115,328 B — +6.5 MB vs
+  0.2.47, cause NOT investigated, reported to Claude); strata-glimmer built (exe 11,544,576 B, the
+  same size as 0.2.47+KV-host — consistent with "0.2.48 does not modify the Glimmer engine"). Gate:
+  `tools/hip_spill_baseline.json` moved upstream again (+222 lines v0.2.47→v0.2.48; the other two
+  gate files unchanged); gate-on on this tree NOT VERIFIED — `STRATA_HIP_SPILL_GATE=0` kept, as in
+  0.2.45/0.2.46/0.2.47. `STRATA_PCIE_SIDE`: Claude's note verified at source level — under
+  `STRATA_Q4_LITE` the switch is gated to Linux (`if (!windows)`, #12248: −19…−26% Windows WDDM
+  RDNA2 decode) and q4_lite builds default `STRATA_MMVQ_WIDE_EXACT=1` instead; the `"0"` lines stay
+  in both Qwen4 0.2.48 configs (redundant on Windows, harmless). Launch configs and bats for all
+  three families mirror 0.2.47 (machine-local per §18): Qwen4 base+rdna2off (18093), NemoChonk base
+  131072 + 1M KV-host (18094; KV-host requires `--parallel` 1 — the configs pass no `--parallel`),
+  Glimmer 131072 + 1M (18095; the 1M run is the first definitive test of the Glimmer KV-host patch
+  after the 0.2.47 1M `cudaMalloc` OOM recorded in the row above). Runtime tests pending (operator).
 - 2026-12-31: controlled update A.28 — **the 0.2.47 port is applied, built and pushed; a new
   model family (Muse-Glimmer 1.5 30B) joins the line.** Claude delivered two contributions
   (both archived per §15 with matching SHA256 on both sides): `strata-gpup-v0.2.47.mbox`
